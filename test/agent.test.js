@@ -106,6 +106,6 @@ test('stellar config defaults to simulated and testnet only', () => {
 test('publicKeyFromSecret derives without needing a network, rejects junk', async () => {
   const { Keypair } = await import('@stellar/stellar-sdk');
   const kp = Keypair.random();
-  assert.equal(publicKeyFromSecret(kp.secret()), kp.publicKey());
-  assert.throws(() => publicKeyFromSecret('not-a-key'));
+  assert.equal(await publicKeyFromSecret(kp.secret()), kp.publicKey());
+  await assert.rejects(() => publicKeyFromSecret('not-a-key'));
 });

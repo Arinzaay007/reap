@@ -30,9 +30,9 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
-export function createState(env = process.env) {
+export function createState(env = process.env, { proofFile = PROOF_FILE } = {}) {
   const stellarConfig = getStellarConfig(env);
-  const proofLog = existsSync(PROOF_FILE) ? loadProofLog(PROOF_FILE) : createProofLog();
+  const proofLog = existsSync(proofFile) ? loadProofLog(proofFile) : createProofLog();
   return {
     policy: { ...DEFAULT_POLICY },
     feed: createSimulatedFeed({ seed: 42, startPrice: 0.12 }),
@@ -43,7 +43,7 @@ export function createState(env = process.env) {
     proofLog,
     position: { units: 1000, costBasisPerUnit: 0.2 },
     lastRunAt: null,
-    persist: () => { try { saveProofLog(PROOF_FILE, proofLog); } catch { /* persistence is best-effort; the in-memory log remains authoritative for this process */ } },
+    persist: () => { try { saveProofLog(proofFile, proofLog); } catch { /* persistence is best-effort; the in-memory log remains authoritative for this process */ } },
   };
 }
 
@@ -133,8 +133,8 @@ function readBody(req) {
   });
 }
 
-export function createApp(state = createState()) {
-  return createServer(async (req, res) => {
+export function createHandler(state = createState()) {
+  return async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     try {
       if (url.pathname === '/api/health') {
@@ -190,7 +190,11 @@ export function createApp(state = createState()) {
     } catch (err) {
       json(res, 500, { ok: false, error: err.message });
     }
-  });
+  };
+}
+
+export function createApp(state = createState()) {
+  return createServer(createHandler(state));
 }
 
 const isMain = process.argv[1] === fileURLToPath(import.meta.url);

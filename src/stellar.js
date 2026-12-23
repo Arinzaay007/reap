@@ -13,16 +13,22 @@
 // Offers are only useful against real DEX depth; `npm run testnet:setup`
 // seeds a demo asset plus market-maker offers on testnet for local runs.
 
-import { Keypair, Horizon, Networks, Operation, Asset, TransactionBuilder } from '@stellar/stellar-sdk';
+// SDK is loaded lazily: the simulated public deployment never pays for it.
+let sdkPromise = null;
+function loadSdk() {
+  sdkPromise ??= import('@stellar/stellar-sdk');
+  return sdkPromise;
+}
+const TESTNET_PASSPHRASE_VALUE = 'Test SDF Network ; September 2015';
 
 export const TESTNET_HORIZON_URL = 'https://horizon-testnet.stellar.org';
-export const TESTNET_PASSPHRASE = Networks.TESTNET;
+export const TESTNET_PASSPHRASE = TESTNET_PASSPHRASE_VALUE;
 export const FRIENDBOT_URL = 'https://friendbot.stellar.org';
 export const DEFAULT_SELL_PRICE_XLM = '0.09';
 export const DEFAULT_BUY_MAX_PRICE_XLM = '0.11';
 
 export function assertTestnetOnly({ horizonUrl = TESTNET_HORIZON_URL, networkPassphrase = TESTNET_PASSPHRASE } = {}) {
-  if (networkPassphrase !== Networks.TESTNET) {
+  if (networkPassphrase !== TESTNET_PASSPHRASE_VALUE) {
     throw new Error('Refusing non-testnet network passphrase.');
   }
   let host;
@@ -34,8 +40,9 @@ export function assertTestnetOnly({ horizonUrl = TESTNET_HORIZON_URL, networkPas
 }
 
 /** Derive a public key from a secret without ever logging the secret. */
-export function publicKeyFromSecret(secretKey) {
+export async function publicKeyFromSecret(secretKey) {
   if (!secretKey || typeof secretKey !== 'string') throw new Error('Missing STELLAR_SECRET_KEY.');
+  const { Keypair } = await loadSdk();
   return Keypair.fromSecret(secretKey).publicKey();
 }
 
@@ -64,9 +71,10 @@ export function getStellarConfig(env = process.env) {
 }
 
 let horizonServer = null;
-export function getHorizonServer(horizonUrl = TESTNET_HORIZON_URL) {
+export async function getHorizonServer(horizonUrl = TESTNET_HORIZON_URL) {
   assertTestnetOnly({ horizonUrl });
   if (!horizonServer || horizonServer._reapUrl !== horizonUrl) {
+    const { Horizon } = await loadSdk();
     horizonServer = new Horizon.Server(horizonUrl);
     horizonServer._reapUrl = horizonUrl;
   }
@@ -85,9 +93,10 @@ export async function fund(publicKey, fetchImpl = fetch) {
 
 /** Submit operations as one signed testnet transaction; returns the hash. */
 export async function submit(keypair, operations, { horizonUrl = TESTNET_HORIZON_URL, fee = '10000', timeout = 120 } = {}) {
-  const server = getHorizonServer(horizonUrl);
+  const server = await getHorizonServer(horizonUrl);
+  const { TransactionBuilder } = await loadSdk();
   const account = await server.loadAccount(keypair.publicKey());
-  let builder = new TransactionBuilder(account, { fee: String(fee), networkPassphrase: Networks.TESTNET });
+  let builder = new TransactionBuilder(account, { fee: String(fee), networkPassphrase: TESTNET_PASSPHRASE_VALUE });
   for (const operation of operations) builder = builder.addOperation(operation);
   const tx = builder.setTimeout(timeout).build();
   tx.sign(keypair);
@@ -96,18 +105,17 @@ export async function submit(keypair, operations, { horizonUrl = TESTNET_HORIZON
 }
 
 export async function balances(publicKey, horizonUrl = TESTNET_HORIZON_URL) {
-  const account = await getHorizonServer(horizonUrl).loadAccount(publicKey);
+  const account = await (await getHorizonServer(horizonUrl)).loadAccount(publicKey);
   return account.balances;
 }
 
-export function assetFromEnv(env) {
+export async function assetFromEnv(env) {
   const code = env.REAP_ASSET_CODE || env.ASSET_CODE || 'REAP';
   const issuer = env.REAP_ISSUER_ACCOUNT || env.ASSET_ISSUER;
   if (!issuer) throw new Error('Missing asset issuer (REAP_ISSUER_ACCOUNT / ASSET_ISSUER).');
+  const { Asset } = await loadSdk();
   return new Asset(code, issuer);
 }
-
-function asset(code, issuer) { return new Asset(code, issuer); }
 
 /**
  * Simulated executor: submits nothing, returns no hash.
@@ -146,14 +154,21 @@ export function createTestnetOfferExecutor({
   if (!assetCode || !assetIssuer) throw new Error('ASSET_CODE and ASSET_ISSUER (or REAP_ASSET_CODE / REAP_ISSUER_ACCOUNT) are required for testnet execution.');
   if (!Number.isFinite(Number(sellPriceXlm)) || Number(sellPriceXlm) <= 0) throw new Error('Sell price must be a positive number.');
   if (!Number.isFinite(Number(buyMaxPriceXlm)) || Number(buyMaxPriceXlm) <= 0) throw new Error('Buy max price must be a positive number.');
-  const keypair = Keypair.fromSecret(secretKey);
-  const doSubmit = submitImpl || ((operations) => submit(keypair, operations, { horizonUrl }));
+  if (!/^S[A-Z2-7]{55}$/.test(secretKey)) throw new Error('Invalid STELLAR_SECRET_KEY.');
+  let keypair = null;
+  async function ops() {
+    const { Keypair, Operation, Asset } = await loadSdk();
+    keypair ??= Keypair.fromSecret(secretKey);
+    return { Operation, Asset, keypair };
+  }
+  const doSubmit = submitImpl || (async (operations) => { const { keypair: kp } = await ops(); return submit(kp, operations, { horizonUrl }); });
 
   return {
     kind: 'testnet-offer',
     async sell({ units }) {
+      const { Operation, Asset } = await ops();
       const hash = await doSubmit([Operation.manageSellOffer({
-        selling: asset(assetCode, assetIssuer),
+        selling: new Asset(assetCode, assetIssuer),
         buying: Asset.native(),
         amount: String(units),
         price: String(sellPriceXlm),
@@ -161,11 +176,12 @@ export function createTestnetOfferExecutor({
       return { simulated: false, hash, units, proceedsXlm: units * Number(sellPriceXlm) };
     },
     async buyBack({ units }) {
+      const { Operation, Asset, keypair: kp } = await ops();
       const hash = await doSubmit([Operation.pathPaymentStrictReceive({
         sendAsset: Asset.native(),
         sendMax: (units * Number(buyMaxPriceXlm)).toFixed(7),
-        destination: keypair.publicKey(),
-        destAsset: asset(assetCode, assetIssuer),
+        destination: kp.publicKey(),
+        destAsset: new Asset(assetCode, assetIssuer),
         destAmount: String(units),
         path: [],
       })]);
