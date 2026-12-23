@@ -1,0 +1,29 @@
+# Fly.io config for REAP. Simulated mode by default — no secrets needed.
+# If the app name is taken, `fly launch` will prompt for another.
+app = "reap-arinze"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  REAP_EXECUTION_MODE = "simulated"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/state"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
