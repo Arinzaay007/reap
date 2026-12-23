@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_POLICY, validatePolicy, evaluateTrigger, planHarvest, drawdownPct } from '../src/policy.js';
-import { computePosition } from '../src/position.js';
+import { computePosition, triggerPrice } from '../src/position.js';
 import { createSimulatedFeed, FEED_LABEL } from '../src/prices.js';
 
 test('default policy is valid', () => {
@@ -78,6 +78,16 @@ test('planHarvest trims to a fractional unit under the cap, blocks dust lots, an
   assert.equal(fractional.sellUnits, 0.1);
   assert.equal(planHarvest({ policy: { ...DEFAULT_POLICY, maxProceedsXlm: 0.00001 }, unitsHeld: 25, costBasisPerUnit: 12, currentPrice: 10 }).blocked, true);
   assert.equal(planHarvest({ policy: DEFAULT_POLICY, unitsHeld: 0, costBasisPerUnit: 12, currentPrice: 10 }).blocked, true);
+});
+
+test('triggerPrice is cost basis scaled by the threshold, null when unusable', () => {
+  assert.ok(Math.abs(triggerPrice(12, 10) - 10.8) < 1e-9);
+  assert.equal(triggerPrice(0, 10), null);
+  assert.equal(triggerPrice(12, NaN), null);
+  assert.equal(triggerPrice(12, 101), null);
+  const withTrigger = computePosition({ units: 25, costBasisPerUnit: 12, currentPrice: 11, thresholdPct: 10 });
+  assert.ok(Math.abs(withTrigger.triggerPrice - 10.8) < 1e-9);
+  assert.equal(computePosition({ units: 25, costBasisPerUnit: 12, currentPrice: 11 }).triggerPrice, null);
 });
 
 test('computePosition reports market value and unrealised loss', () => {

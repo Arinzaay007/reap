@@ -147,6 +147,8 @@ footer { max-width: 1180px; margin: 0 auto; padding: 3rem clamp(1rem, 4vw, 2rem)
 
 @media (max-width: 900px) {
   .stat-strip, .steps, .safety-grid, .app-grid { grid-template-columns: 1fr; }
-  .site-header nav { display: none; }
+  /* Keep the nav reachable on phones: wrap it under the brand instead of hiding it. */
+  .site-header { flex-wrap: wrap; gap: 0.6rem 1rem; }
+  .site-header nav { order: 3; width: 100%; margin-left: 0; flex-wrap: wrap; gap: 0.4rem 1.1rem; }
   .site-header .btn { margin-left: auto; }
 }

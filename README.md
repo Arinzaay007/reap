@@ -24,7 +24,7 @@ caps panel, drawdown, and proof log. Press **Check now** to run an evaluation;
 it is logged whether or not it triggers.
 
 ```bash
-npm test          # 31 tests (node:test, no extra dependencies)
+npm test          # 37 tests (node:test, no extra dependencies)
 ```
 
 ## How it works
@@ -73,7 +73,7 @@ buy-back hashes appear in the proof log with Stellar Expert (testnet) links.
 
 What *is* verifiable today:
 
-- `npm test` — 31 tests covering caps, thresholds, cooldown, harvest
+- `npm test` — 37 tests covering caps, thresholds, cooldown, harvest
   sizing, proof-log chaining/tamper detection, the agent end-to-end with
   mocked executors, testnet guards, and the HTTP API.
 - Live smoke test of the running server (see commit history): a run below

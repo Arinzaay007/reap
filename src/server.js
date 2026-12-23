@@ -68,7 +68,7 @@ function buildTestnetExecutor(env, config) {
 
 export function stateView(state) {
   const currentPrice = state.feed.currentPrice();
-  const position = computePosition({ ...state.position, currentPrice });
+  const position = computePosition({ ...state.position, currentPrice, thresholdPct: state.policy.thresholdPct });
   const last = state.proofLog.last();
   return {
     policy: state.policy,

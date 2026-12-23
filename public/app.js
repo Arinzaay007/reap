@@ -28,6 +28,8 @@ function renderState(state) {
   $('unitsHeld').textContent = fmt(p.units);
   $('costBasis').textContent = `${fmt(p.costBasisPerUnit)} XLM`;
   $('currentPrice').textContent = `${fmt(state.feed.currentPrice)} XLM`;
+  // Server-computed from cost basis × (1 − threshold/100); null if unusable.
+  $('triggerPrice').textContent = state.position.triggerPrice != null ? `${fmt(state.position.triggerPrice)} XLM` : '—';
   $('totalCost').textContent = `${fmt(p.totalCostBasis)} XLM`;
   $('marketValue').textContent = `${fmt(p.marketValue)} XLM`;
   $('unrealised').textContent = `${p.unrealisedGainLoss >= 0 ? '+' : ''}${fmt(p.unrealisedGainLoss)} XLM (${fmt(p.unrealisedGainLossPct)}%)`;
