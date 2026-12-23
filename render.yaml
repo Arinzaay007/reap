@@ -1,14 +1,23 @@
 services:
   - type: web
     name: reap
-    runtime: node
+    env: node
     plan: free
     buildCommand: npm ci
     startCommand: npm start
-    healthCheckPath: /api/state
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # No REAP_ENABLE_TESTNET_HARVEST, no secrets: the public
-      # deployment runs simulated demo harvests, clearly labelled.
-      # Real testnet proof is the recorded run in the proof log.
+      - key: PORT
+        value: "10000"
+      # Default is simulated. Switch to "testnet" only with a funded
+      # testnet key set as a secret below — never use a mainnet key.
+      - key: REAP_EXECUTION_MODE
+        value: simulated
+      - key: STELLAR_SECRET_KEY
+        sync: false
+      - key: ASSET_CODE
+        sync: false
+      - key: ASSET_ISSUER
+        sync: false

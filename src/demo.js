@@ -1,13 +1,17 @@
 // Local demo of the decision logic (no chain). Real run: npm run harvest
-import { DEFAULT_POLICY, checkCaps, evaluatePosition } from "./policy.js";
+import { DEFAULT_POLICY, evaluateTrigger, planHarvest } from './policy.js';
+
 const scenarios = [
-  { name: "Price fell 40% — harvest", quantity: 1000, costBasisUsd: 0.20, currentPriceUsd: 0.12 },
-  { name: "Price fell 5% — below threshold", quantity: 1000, costBasisUsd: 0.20, currentPriceUsd: 0.19 },
-  { name: "Price rose — nothing to book", quantity: 1000, costBasisUsd: 0.20, currentPriceUsd: 0.25 },
+  { name: 'Price fell 40% — harvest', units: 25, costBasisPerUnit: 12, currentPrice: 7.2 },
+  { name: 'Price fell 5% — below threshold', units: 25, costBasisPerUnit: 12, currentPrice: 11.4 },
+  { name: 'Price rose — nothing to book', units: 25, costBasisPerUnit: 12, currentPrice: 13 },
 ];
+
 for (const s of scenarios) {
-  const e = evaluatePosition({ ...s, policy: DEFAULT_POLICY });
-  const caps = checkCaps({ harvestQuantity: e.harvestQuantity, estimatedProceedsXlm: e.harvestQuantity * 0.101, policy: DEFAULT_POLICY });
-  console.log(`${s.name}: drawdown=${e.drawdownPct.toFixed(1)}% harvest=${e.harvestQuantity} bookedLoss=$${e.bookedLossUsd.toFixed(2)} caps=${caps.allowed ? "ok" : caps.reasons.join(",")}`);
+  const decision = evaluateTrigger({ policy: DEFAULT_POLICY, costBasisPerUnit: s.costBasisPerUnit, currentPrice: s.currentPrice });
+  const plan = decision.trigger
+    ? planHarvest({ policy: DEFAULT_POLICY, unitsHeld: s.units, costBasisPerUnit: s.costBasisPerUnit, currentPrice: s.currentPrice })
+    : null;
+  console.log(`${s.name}: drawdown=${decision.drawdownPct.toFixed(1)}% trigger=${decision.trigger}${plan ? ` sell=${plan.sellUnits} bookedLoss=${plan.bookedLossXlm.toFixed(2)} XLM` : ''}`);
 }
-console.log("Demo only — price feed simulated. Real testnet sell/buy-back: npm run testnet:setup && npm run harvest");
+console.log('Demo only — price feed simulated. Real testnet sell/buy-back: npm run testnet:setup && npm run harvest');
