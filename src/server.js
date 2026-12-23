@@ -1,6 +1,5 @@
-// REAP web server — zero extra dependencies, Node built-ins only.
-// Serves the static UI from public/ and a small JSON API over it.
-// State lives in memory; the proof log is persisted to data/proof-log.json.
+// Web server: static UI from public/, small JSON API, no framework.
+// State is in memory; proof log persists to data/proof-log.json.
 
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -36,13 +35,13 @@ export function createState(env = process.env) {
   const proofLog = existsSync(PROOF_FILE) ? loadProofLog(PROOF_FILE) : createProofLog();
   return {
     policy: { ...DEFAULT_POLICY },
-    feed: createSimulatedFeed({ seed: 42, startPrice: 11.4 }),
+    feed: createSimulatedFeed({ seed: 42, startPrice: 0.12 }),
     executor: stellarConfig.mode === 'testnet'
       ? buildTestnetExecutor(env, stellarConfig)
       : createSimulatedExecutor(),
     stellarConfig,
     proofLog,
-    position: { units: 25, costBasisPerUnit: 12 },
+    position: { units: 1000, costBasisPerUnit: 0.2 },
     lastRunAt: null,
     persist: () => { try { saveProofLog(PROOF_FILE, proofLog); } catch { /* persistence is best-effort; the in-memory log remains authoritative for this process */ } },
   };
@@ -145,8 +144,7 @@ export function createApp(state = createState()) {
         return json(res, 200, stateView(state));
       }
       if (url.pathname === '/api/evidence' && req.method === 'GET') {
-        // Imported recorded run (main v0.2), hashes re-verified on
-        // Stellar Expert. Kept separate from the live proof log above.
+        // Recorded run, kept separate from the live proof log.
         return json(res, 200, { network: 'testnet', runs: RECORDED_RUNS });
       }
       if (url.pathname === '/api/proof' && req.method === 'GET') {

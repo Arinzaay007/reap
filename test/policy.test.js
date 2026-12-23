@@ -58,7 +58,7 @@ test('disabled policy blocks and cooldown blocks', () => {
 });
 
 test('planHarvest honours maxUnitsPerRun and computes booked loss', () => {
-  const plan = planHarvest({ policy: { ...DEFAULT_POLICY, maxUnitsPerRun: 10 }, unitsHeld: 25, costBasisPerUnit: 12, currentPrice: 10 });
+  const plan = planHarvest({ policy: { ...DEFAULT_POLICY, maxUnitsPerRun: 10, maxProceedsXlm: 500 }, unitsHeld: 25, costBasisPerUnit: 12, currentPrice: 10 });
   assert.equal(plan.blocked, false);
   assert.equal(plan.sellUnits, 10);
   assert.equal(plan.proceedsXlm, 100);

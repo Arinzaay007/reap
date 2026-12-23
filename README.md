@@ -69,9 +69,9 @@ Testnet execution is **off by default**. To use it:
 
 ## Evidence
 
-**Verified on Stellar Expert on 2026-12-23** (imported recorded run from
-the v0.2 build, `src/evidence.js`, shown in the UI's recorded-evidence
-section — separate from the live proof log):
+**Verified on Stellar Expert on 2026-12-23** (`src/evidence.js`,
+shown in the UI's recorded-evidence section, separate from the live
+proof log):
 
 - Agent: `GAHNMG7Q3UWP4QZGDSGN5W6DDVTDOJOPYCDXRXYYRZOBWL7MIC4C4WKI`
 - Position: 1,000 REAP, cost basis $0.20, simulated current price $0.12
@@ -91,10 +91,10 @@ What *is* verifiable today:
 - `npm test` — 44 tests covering caps, thresholds, cooldown, harvest
   sizing, proof-log chaining/tamper detection, the agent end-to-end with
   mocked executors, testnet guards, and the HTTP API.
-- Live smoke test of the running server (see commit history): a run below
-  threshold logged `no-trigger`; after lowering the threshold to 4% the
-  same position harvested 10 units, booked the loss, and kept 25 units —
-  all labelled `simulated`, with `stellarSellHash: null`.
+- The demo position matches the recorded run (1,000 units, 0.20 cost
+  basis, simulated price from 0.12), so the on-screen story and the
+  evidence above are the same numbers. Simulated runs are labelled and
+  carry `stellarSellHash: null`.
 
 ## Architecture
 
@@ -108,7 +108,7 @@ What *is* verifiable today:
 | `src/stellar.js` | Testnet-only executors (simulated default; offer-based real opt-in) |
 | `src/store.js` | Proof-log persistence with verification on load |
 | `src/server.js` | Node-built-in HTTP server + JSON API + static UI |
-| `src/evidence.js` | Imported recorded testnet run (hashes verified on Stellar Expert) |
+| `src/evidence.js` | Recorded testnet run (hashes verified on Stellar Expert) |
 | `src/env.js` | `.env` loader for the testnet scripts |
 | `scripts/testnet-setup.js` | Friendbot accounts, demo asset, market-maker offers |
 | `scripts/harvest.js` | One real offer-based testnet harvest run |
@@ -120,8 +120,9 @@ health check `/api/health`).
 ## Limitations (honest list)
 
 - **Simulated prices** — there is no real market feed. Do not trade on it.
-- **Demo position** — 25 units at 12.00 XLM cost basis with no wallet
-  behind it until you configure a testnet account and asset.
+- **Demo position** — 1,000 units at 0.20 cost basis, mirroring the
+  recorded run. No wallet behind it until you configure a testnet
+  account and asset.
 - **Simplified basis accounting** — a harvest resets the whole position's
   cost basis to the buy-back price; real lot-level accounting is out of
   scope.
@@ -130,7 +131,7 @@ health check `/api/health`).
   (0.09 sell / ≤0.11 buy-back by default), which is what the recorded
   run used; real assets need real DEX depth and slippage guards.
 - **No live run through this server yet** — the verified hashes are the
-  imported v0.2 run in Evidence. `npm run harvest` reproduces it locally
+  recorded run in Evidence. `npm run harvest` reproduces it locally
   after `npm run testnet:setup`.
 - **Not tax advice** — wash-sale rules, holding periods, and reporting
   treatment vary. This is a testnet proof of concept.

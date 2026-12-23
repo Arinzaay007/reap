@@ -20,7 +20,7 @@ export function mulberry32(seed) {
  * Create a simulated feed.
  * @param {{seed?: number, startPrice?: number, volatility?: number, now?: () => number}} opts
  */
-export function createSimulatedFeed({ seed = 42, startPrice = 11.4, volatility = 0.018, now = () => Date.now() } = {}) {
+export function createSimulatedFeed({ seed = 42, startPrice = 0.12, volatility = 0.018, now = () => Date.now() } = {}) {
   const rand = mulberry32(seed);
   let current = startPrice;
   const history = [{ price: current, ts: new Date(now()).toISOString(), simulated: true, source: FEED_SOURCE }];
@@ -32,7 +32,7 @@ export function createSimulatedFeed({ seed = 42, startPrice = 11.4, volatility =
     currentPrice() { return current; },
     tick() {
       // Random walk in [-volatility, +volatility]; floored so prices stay sane.
-      current = Math.max(0.01, current * (1 + (rand() - 0.5) * 2 * volatility));
+      current = Math.max(0.0001, current * (1 + (rand() - 0.5) * 2 * volatility));
       const point = { price: current, ts: new Date(now()).toISOString(), simulated: true, source: FEED_SOURCE };
       history.push(point);
       return point;

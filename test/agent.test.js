@@ -8,7 +8,7 @@ import { createSimulatedExecutor, getStellarConfig, assertTestnetOnly, publicKey
 
 function harness(overrides = {}) {
   return {
-    policy: { ...DEFAULT_POLICY },
+    policy: { ...DEFAULT_POLICY, thresholdPct: 10, maxUnitsPerRun: 10, maxProceedsXlm: 500 },
     feed: createSimulatedFeed({ seed: 42, startPrice: 10 }),
     executor: createSimulatedExecutor(),
     proofLog: createProofLog(),

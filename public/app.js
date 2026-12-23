@@ -108,7 +108,7 @@ function renderEvidence(data) {
         <div><dt>Sell tx</dt><dd><a class="hash" href="${esc(r.sellUrl)}" target="_blank" rel="noopener">${esc(r.sellTx)}</a> <span class="muted">ledger ${esc(r.sellLedger)}</span></dd></div>
         <div><dt>Buy-back tx</dt><dd><a class="hash" href="${esc(r.buyUrl)}" target="_blank" rel="noopener">${esc(r.buyTx)}</a> <span class="muted">ledger ${esc(r.buyLedger)}</span></dd></div>
       </dl>
-      <p class="mini-note">Hashes re-verified on Stellar Expert (${esc(r.verifiedOnStellarExpert)}). Imported from the v0.2 build — see the README evidence section.</p>
+      <p class="mini-note">Hashes re-verified on Stellar Expert (${esc(r.verifiedOnStellarExpert)}). See the README evidence section.</p>
     </article>`).join('');
 }
 

@@ -8,7 +8,7 @@ import { createSimulatedExecutor } from '../src/stellar.js';
 
 function freshState() {
   return {
-    policy: { ...DEFAULT_POLICY },
+    policy: { ...DEFAULT_POLICY, thresholdPct: 10, maxUnitsPerRun: 10, maxProceedsXlm: 500 },
     feed: createSimulatedFeed({ seed: 3, startPrice: 10 }),
     executor: createSimulatedExecutor(),
     stellarConfig: { mode: 'simulated', configured: false, assetCode: null, assetIssuer: null, hasAsset: false, testnetOnly: true },

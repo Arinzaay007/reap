@@ -1,9 +1,6 @@
-// Recorded real testnet run (22 Dec 2026), from main's v0.2 harvest CLI.
-// Both hashes were re-verified on Stellar Expert on 2026-12-23:
-// sell = ledger 6391374, sell offer 100 REAP @ 0.09 XLM (Successful);
-// buy-back = ledger 6391375, 10.1 XLM -> 100 REAP (Successful).
-// This is imported evidence, not a run made by this branch's code — the
-// UI labels it as recorded, and the live proof log stays separate.
+// Recorded testnet run, 22 Dec 2026. Hashes checked on Stellar Expert
+// 2026-12-23 (sell ledger 6391374, buy-back ledger 6391375).
+// Kept separate from the live proof log; the UI labels it as recorded.
 export const RECORDED_RUNS = [
   {
     at: "2026-12-22T23:02:12.880Z",

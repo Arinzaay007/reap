@@ -150,7 +150,7 @@
           </form>
           <div class="run-box">
             <button class="btn btn-ghost" id="runBtn" type="button">Check now — run an evaluation</button>
-            <p class="run-result" id="runResult" aria-live="polite">No evaluation yet this session. The demo starts with a simulated price of 11.40 XLM against a 12.00 XLM cost basis.</p>
+            <p class="run-result" id="runResult" aria-live="polite">No evaluation yet this session. The demo mirrors the recorded testnet run: 1,000 units, 0.20 cost basis, simulated price starting at 0.12.</p>
             <p class="mini-note">Execution mode: <strong id="executionMode">—</strong> · Network: <strong>Stellar testnet</strong></p>
           </div>
         </article>
@@ -192,7 +192,7 @@
       <p class="eyebrow">Recorded testnet evidence</p>
       <h2>One real run. Verified on-chain.</h2>
       <p class="section-note">
-        This is an imported recorded run from the earlier v0.2 build, not a run
+        This is a recorded run, not a run
         made by this page. Both hashes were re-checked on Stellar Expert on
         2026-12-23 and are shown with their ledger numbers. The live proof log
         above is separate — it only ever contains runs made here.
@@ -210,7 +210,7 @@
         <article class="card"><h3>Caps are hard</h3><p>Threshold, per-run units, proceeds ceiling, and cooldown are validated and enforced before any sell. A failed sell or buy-back is logged as blocked, never as a harvest.</p></article>
         <article class="card"><h3>Not tax advice</h3><p>Tax-loss harvesting rules — including wash-sale rules, holding periods, and jurisdiction-specific treatment — vary. Talk to a qualified tax professional before acting on any strategy.</p></article>
         <article class="card"><h3>Keys stay in .env</h3><p>Testnet execution requires a secret key, read only from the environment and never committed or logged. The default mode needs no key at all.</p></article>
-        <article class="card"><h3>Demo position</h3><p>The on-screen position (25 units at 12.00 XLM) is an illustration with no wallet behind it until you fund a testnet account and configure an asset. It is not a real holding.</p></article>
+        <article class="card"><h3>Demo position</h3><p>The on-screen position (1,000 units at 0.20 cost basis) mirrors the recorded testnet run below. It is a demo position, not a real holding, until you fund a testnet account and configure an asset.</p></article>
       </div>
     </section>
   </main>

@@ -2,9 +2,9 @@
 import { DEFAULT_POLICY, evaluateTrigger, planHarvest } from './policy.js';
 
 const scenarios = [
-  { name: 'Price fell 40% — harvest', units: 25, costBasisPerUnit: 12, currentPrice: 7.2 },
-  { name: 'Price fell 5% — below threshold', units: 25, costBasisPerUnit: 12, currentPrice: 11.4 },
-  { name: 'Price rose — nothing to book', units: 25, costBasisPerUnit: 12, currentPrice: 13 },
+  { name: 'Price fell 40% — harvest', units: 1000, costBasisPerUnit: 0.2, currentPrice: 0.12 },
+  { name: 'Price fell 5% — below threshold', units: 1000, costBasisPerUnit: 0.2, currentPrice: 0.19 },
+  { name: 'Price rose — nothing to book', units: 1000, costBasisPerUnit: 0.2, currentPrice: 0.22 },
 ];
 
 for (const s of scenarios) {

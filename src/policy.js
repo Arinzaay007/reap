@@ -1,6 +1,4 @@
-// Owner policy / hard caps. Pure functions — no I/O, no secrets.
-// Caps are validated once here and enforced by the agent on every run.
-// A cap that would be invalid never reaches the agent.
+// Owner caps. Pure functions; validated here, enforced on every run.
 
 export const POLICY_LIMITS = {
   thresholdPct: { min: 1, max: 50 },
@@ -11,9 +9,9 @@ export const POLICY_LIMITS = {
 
 export const DEFAULT_POLICY = Object.freeze({
   enabled: true,
-  thresholdPct: 10,
-  maxUnitsPerRun: 10,
-  maxProceedsXlm: 500,
+  thresholdPct: 15,
+  maxUnitsPerRun: 100,
+  maxProceedsXlm: 50,
   cooldownMinutes: 60,
 });
 

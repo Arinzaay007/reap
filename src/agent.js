@@ -1,7 +1,5 @@
-// The harvest agent. One evaluation = one proof-log entry, always.
-// Flow: tick price -> compute drawdown -> caps check -> (sell, buy back)
-// -> reset cost basis to the buy-back price, keep the units.
-// Blocked and no-trigger evaluations are logged too: the log is the audit.
+// One evaluation, one proof-log entry — harvests, no-triggers and
+// blocked runs all get logged.
 
 import { evaluateTrigger, planHarvest } from './policy.js';
 import { computePosition } from './position.js';
