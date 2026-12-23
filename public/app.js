@@ -91,11 +91,33 @@ function renderProof(data) {
   }).join('');
 }
 
+function renderEvidence(data) {
+  const list = $('evidenceList');
+  if (!data.runs?.length) {
+    list.innerHTML = '<p class="empty-state">No recorded evidence published yet.</p>';
+    return;
+  }
+  list.innerHTML = data.runs.map((r) => `
+    <article class="card evidence-card">
+      <div class="card-head"><h3>Recorded run — ${esc(new Date(r.at).toLocaleString())}</h3><span class="badge">TESTNET · RECORDED</span></div>
+      <dl class="kv">
+        <div><dt>Agent</dt><dd class="hash">${esc(r.agent)}</dd></div>
+        <div><dt>Position</dt><dd>${fmt(r.quantity, 0)} units · cost $${fmt(r.costBasisUsd)} · current $${fmt(r.currentPriceUsd)} (simulated feed)</dd></div>
+        <div><dt>Drawdown / threshold</dt><dd>${fmt(r.drawdownPct, 0)}% / 15%</dd></div>
+        <div><dt>Harvested</dt><dd>${fmt(r.harvestQuantity, 0)} units · booked loss $${fmt(r.bookedLossUsd)}</dd></div>
+        <div><dt>Sell tx</dt><dd><a class="hash" href="${esc(r.sellUrl)}" target="_blank" rel="noopener">${esc(r.sellTx)}</a> <span class="muted">ledger ${esc(r.sellLedger)}</span></dd></div>
+        <div><dt>Buy-back tx</dt><dd><a class="hash" href="${esc(r.buyUrl)}" target="_blank" rel="noopener">${esc(r.buyTx)}</a> <span class="muted">ledger ${esc(r.buyLedger)}</span></dd></div>
+      </dl>
+      <p class="mini-note">Hashes re-verified on Stellar Expert (${esc(r.verifiedOnStellarExpert)}). Imported from the v0.2 build — see the README evidence section.</p>
+    </article>`).join('');
+}
+
 async function refresh() {
   try {
-    const [state, proof] = await Promise.all([api('/api/state'), api('/api/proof')]);
+    const [state, proof, evidence] = await Promise.all([api('/api/state'), api('/api/proof'), api('/api/evidence')]);
     renderState(state);
     renderProof(proof);
+    renderEvidence(evidence);
     return state;
   } catch (err) {
     $('triggerNote').textContent = `Could not reach the API: ${err.message}`;

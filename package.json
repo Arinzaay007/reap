@@ -11,6 +11,9 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test test/*.test.js",
+    "demo": "node src/demo.js",
+    "harvest": "node scripts/harvest.js",
+    "testnet:setup": "node scripts/testnet-setup.js",
     "fund-testnet": "node scripts/fund-testnet.js"
   },
   "dependencies": {

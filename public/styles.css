@@ -139,6 +139,8 @@ form input:focus { outline: 2px solid var(--accent-2); outline-offset: 1px; }
 .status-blocked { color: var(--danger); }
 .status-no-trigger { color: var(--muted); }
 .status-simulated { color: var(--warn); }
+.evidence-list { display: grid; gap: 1rem; margin-top: 1.2rem; }
+.evidence-card .kv dd.hash { word-break: break-all; font-size: 0.82rem; }
 .empty, .empty-state { color: var(--muted); }
 .empty-state { border: 1px dashed var(--line); border-radius: var(--radius); padding: 1.2rem; margin-top: 1rem; }
 

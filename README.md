@@ -24,7 +24,7 @@ caps panel, drawdown, and proof log. Press **Check now** to run an evaluation;
 it is logged whether or not it triggers.
 
 ```bash
-npm test          # 37 tests (node:test, no extra dependencies)
+npm test          # 44 tests (node:test, no extra dependencies)
 ```
 
 ## How it works
@@ -48,32 +48,47 @@ npm test          # 37 tests (node:test, no extra dependencies)
 
 Testnet execution is **off by default**. To use it:
 
-1. Create a testnet account and fund it (Friendbot):
-   `npm run fund-testnet -- G...`
-2. Copy `.env.example` to `.env` and set:
+1. Seed a demo setup (Friendbot-funded issuer/agent/market accounts, demo
+   asset, market-maker offers): `npm run testnet:setup`
+   — or fund a single account: `npm run fund-testnet -- G...`
+2. Copy `.env.example` to `.env` (the setup script generates it) and set:
 
    ```ini
    REAP_EXECUTION_MODE=testnet
-   STELLAR_SECRET_KEY=S...   # testnet key only — never commit .env
-   ASSET_CODE=ACME
-   ASSET_ISSUER=G...
+   # REAP_AGENT_SECRET, REAP_ASSET_CODE, REAP_ISSUER_ACCOUNT are written
+   # by testnet:setup; STELLAR_SECRET_KEY / ASSET_CODE / ASSET_ISSUER
+   # are accepted as fallbacks. Testnet keys only — never commit .env.
    ```
 
-3. Restart. Sells and buy-backs are submitted as `PathPaymentStrictSend`
-   transactions to `horizon-testnet.stellar.org`. The executor
-   (`src/stellar.js`) throws on any non-testnet host or network passphrase.
+3. Restart. Testnet execution is **offer-based**, matching the recorded
+   run: sell places a `manageSellOffer` at `REAP_SELL_PRICE_XLM` (default
+   0.09), buy-back uses `pathPaymentStrictReceive` capped at
+   `REAP_BUY_MAX_PRICE_XLM` (default 0.11) per unit. A one-off real run is
+   `npm run harvest`. The executor (`src/stellar.js`) throws on any
+   non-testnet host or network passphrase.
 
 ## Evidence
 
-Honest status: **no live testnet transactions have been submitted from this
-repository yet**, so there are no Stellar transaction hashes to publish.
-The proof log starts empty. Simulated runs carry no chain hash — only a
-local SHA-256 log hash. When a testnet run is executed, its sell and
-buy-back hashes appear in the proof log with Stellar Expert (testnet) links.
+**Verified on Stellar Expert on 2026-12-23** (imported recorded run from
+the v0.2 build, `src/evidence.js`, shown in the UI's recorded-evidence
+section — separate from the live proof log):
+
+- Agent: `GAHNMG7Q3UWP4QZGDSGN5W6DDVTDOJOPYCDXRXYYRZOBWL7MIC4C4WKI`
+- Position: 1,000 REAP, cost basis $0.20, simulated current price $0.12
+  (−40%, threshold 15%) → harvested 100 REAP, booked $8.00 loss.
+- Sell 100 REAP @ 0.09 XLM — ledger 6391374, Successful:
+  https://stellar.expert/explorer/testnet/tx/e7d1ca2b975e65827cdcc372994834998f6c955390f680383db526118e8b76b8
+- Buy back 100 REAP for 10.1 XLM — ledger 6391375, Successful:
+  https://stellar.expert/explorer/testnet/tx/a99003fb978787fc501cd841ae0b13608d1dc3f91251dfba1716bcf7c05db077
+
+The live proof log (runs made through this codebase's server) still starts
+empty. Simulated runs carry no chain hash — only a local SHA-256 log hash.
+When a testnet run is executed here, its sell and buy-back hashes appear in
+the proof log with Stellar Expert (testnet) links.
 
 What *is* verifiable today:
 
-- `npm test` — 37 tests covering caps, thresholds, cooldown, harvest
+- `npm test` — 44 tests covering caps, thresholds, cooldown, harvest
   sizing, proof-log chaining/tamper detection, the agent end-to-end with
   mocked executors, testnet guards, and the HTTP API.
 - Live smoke test of the running server (see commit history): a run below
@@ -90,10 +105,14 @@ What *is* verifiable today:
 | `src/position.js` | Cost basis / market value / drawdown maths |
 | `src/proof.js` | Append-only, SHA-256 hash-chained proof log |
 | `src/agent.js` | Evaluate → sell → buy back → reset basis; logs everything |
-| `src/stellar.js` | Testnet-only executors (simulated default, real opt-in) |
+| `src/stellar.js` | Testnet-only executors (simulated default; offer-based real opt-in) |
 | `src/store.js` | Proof-log persistence with verification on load |
 | `src/server.js` | Node-built-in HTTP server + JSON API + static UI |
-| `public/` | Dark fintech UI: hero, 4 steps, live app view, proof log, safety |
+| `src/evidence.js` | Imported recorded testnet run (hashes verified on Stellar Expert) |
+| `src/env.js` | `.env` loader for the testnet scripts |
+| `scripts/testnet-setup.js` | Friendbot accounts, demo asset, market-maker offers |
+| `scripts/harvest.js` | One real offer-based testnet harvest run |
+| `public/` | Dark fintech UI: hero, 4 steps, live app view, proof log, evidence, safety |
 
 Deploy: `render.yaml` is included (build `npm ci`, start `npm start`,
 health check `/api/health`).
@@ -106,9 +125,13 @@ health check `/api/health`).
 - **Simplified basis accounting** — a harvest resets the whole position's
   cost basis to the buy-back price; real lot-level accounting is out of
   scope.
-- **Buy-back price** — modelled at the same tick's price. A real DEX fill
-  would differ by slippage and fees.
-- **No live testnet run yet** — see Evidence above.
+- **Buy-back price** — in the simulated demo it is modelled at the same
+  tick's price. The real testnet executor fills at fixed offer prices
+  (0.09 sell / ≤0.11 buy-back by default), which is what the recorded
+  run used; real assets need real DEX depth and slippage guards.
+- **No live run through this server yet** — the verified hashes are the
+  imported v0.2 run in Evidence. `npm run harvest` reproduces it locally
+  after `npm run testnet:setup`.
 - **Not tax advice** — wash-sale rules, holding periods, and reporting
   treatment vary. This is a testnet proof of concept.
 

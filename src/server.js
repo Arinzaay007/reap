@@ -12,8 +12,9 @@ import { computePosition } from './position.js';
 import { createProofLog, verifyProofLog, stellarExpertTxUrl } from './proof.js';
 import { loadProofLog, saveProofLog } from './store.js';
 import { runAgent } from './agent.js';
+import { RECORDED_RUNS } from './evidence.js';
 import {
-  createSimulatedExecutor, createTestnetExecutor, getStellarConfig, assertTestnetOnly,
+  createSimulatedExecutor, createTestnetOfferExecutor, getStellarConfig, assertTestnetOnly,
 } from './stellar.js';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
@@ -49,11 +50,13 @@ export function createState(env = process.env) {
 
 function buildTestnetExecutor(env, config) {
   try {
-    return createTestnetExecutor({
-      secretKey: env.STELLAR_SECRET_KEY,
+    return createTestnetOfferExecutor({
+      secretKey: config.secretKey,
       horizonUrl: config.horizonUrl,
       assetCode: config.assetCode,
       assetIssuer: config.assetIssuer,
+      sellPriceXlm: config.sellPriceXlm,
+      buyMaxPriceXlm: config.buyMaxPriceXlm,
     });
   } catch (err) {
     // Unconfigured testnet mode: keep a placeholder that always fails loudly.
@@ -140,6 +143,11 @@ export function createApp(state = createState()) {
       }
       if (url.pathname === '/api/state' && req.method === 'GET') {
         return json(res, 200, stateView(state));
+      }
+      if (url.pathname === '/api/evidence' && req.method === 'GET') {
+        // Imported recorded run (main v0.2), hashes re-verified on
+        // Stellar Expert. Kept separate from the live proof log above.
+        return json(res, 200, { network: 'testnet', runs: RECORDED_RUNS });
       }
       if (url.pathname === '/api/proof' && req.method === 'GET') {
         const entries = state.proofLog.entries();

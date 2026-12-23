@@ -74,9 +74,12 @@ export async function runAgent({ policy, feed, executor, proofLog, position, las
   }
 
   const buyBackPrice = currentPrice; // buy back at the same tick's price in this model
+  // Offer-based testnet executors fill at their offer price, not the feed
+  // price: trust the executor's reported proceeds for the buy-back cap.
+  const actualProceeds = typeof sellResult.proceedsXlm === 'number' ? sellResult.proceedsXlm : plan.proceedsXlm;
   let buyBackResult;
   try {
-    buyBackResult = await executor.buyBack({ units: plan.sellUnits, proceedsXlm: plan.proceedsXlm, currentPrice: buyBackPrice });
+    buyBackResult = await executor.buyBack({ units: plan.sellUnits, proceedsXlm: actualProceeds, currentPrice: buyBackPrice });
   } catch (err) {
     const run = proofLog.append({
       ...baseEntry,

@@ -55,6 +55,19 @@ test('executed runs record real hashes, simulated runs never invent one', async 
   assert.equal(run.stellarBuyBackHash, 'BUYHASH456');
 });
 
+test('offer executor proceeds override feed-based proceeds for the buy-back', async () => {
+  const seen = {};
+  const executor = {
+    kind: 'testnet-offer',
+    async sell() { return { simulated: false, hash: 'SELL', proceedsXlm: 9 }; },
+    async buyBack(args) { seen.buyBack = args; return { simulated: false, hash: 'BUY' }; },
+  };
+  const { run } = await runAgent(harness({ executor }));
+  assert.equal(seen.buyBack.proceedsXlm, 9); // offer fill, not feed price * units
+  assert.equal(run.sell.proceedsXlm, 100); // plan proceeds still recorded for the loss calc
+  assert.equal(run.bookedLossXlm, 20);
+});
+
 test('a failing sell is logged blocked and books no loss', async () => {
   const executor = {
     kind: 'testnet',
