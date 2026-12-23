@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, normalize, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_POLICY, validatePolicy } from './policy.js';
-import { createSimulatedFeed } from './prices.js';
+import { createPriceFeed } from './prices.js';
 import { computePosition } from './position.js';
 import { createProofLog, verifyProofLog, stellarExpertTxUrl } from './proof.js';
 import { loadProofLog, saveProofLog } from './store.js';
@@ -35,7 +35,7 @@ export function createState(env = process.env, { proofFile = PROOF_FILE } = {}) 
   const proofLog = existsSync(proofFile) ? loadProofLog(proofFile) : createProofLog();
   return {
     policy: { ...DEFAULT_POLICY },
-    feed: createSimulatedFeed({ seed: 42, startPrice: 0.12 }),
+    feed: createPriceFeed({ env }),
     executor: stellarConfig.mode === 'testnet'
       ? buildTestnetExecutor(env, stellarConfig)
       : createSimulatedExecutor(),
@@ -75,11 +75,9 @@ export function stateView(state) {
   return {
     policy: state.policy,
     position,
-    feed: {
-      label: state.feed.label,
-      source: state.feed.source,
-      simulated: true,
-      currentPrice,
+    feed: state.feed.snapshot ? state.feed.snapshot() : {
+      label: state.feed.label, source: state.feed.source,
+      simulated: state.feed.simulated === true, currentPrice,
       history: state.feed.history(24),
     },
     execution: {
@@ -141,6 +139,7 @@ export function createHandler(state = createState()) {
         return json(res, 200, { ok: true, network: 'testnet', mode: state.stellarConfig.mode, time: new Date().toISOString() });
       }
       if (url.pathname === '/api/state' && req.method === 'GET') {
+        await state.feed.refresh?.();
         return json(res, 200, stateView(state));
       }
       if (url.pathname === '/api/evidence' && req.method === 'GET') {
@@ -158,11 +157,12 @@ export function createHandler(state = createState()) {
         return json(res, 200, { ok: true, policy: state.policy });
       }
       if (url.pathname === '/api/price/tick' && req.method === 'POST') {
-        state.feed.tick();
+        await state.feed.tick();
         return json(res, 200, stateView(state));
       }
       if (url.pathname === '/api/run' && req.method === 'POST') {
         const body = await readBody(req).catch(() => ({}));
+        await state.feed.refresh?.();
         const { decision, run, position } = await runAgent({
           policy: state.policy,
           feed: state.feed,

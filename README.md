@@ -101,7 +101,7 @@ What *is* verifiable today:
 | File | Responsibility |
 | --- | --- |
 | `src/policy.js` | Owner caps, validation, trigger + cooldown, harvest sizing |
-| `src/prices.js` | Labelled, seeded simulated price feed |
+| `src/prices.js` | Price feed: CoinGecko live (optional key) with labelled simulated fallback |
 | `src/position.js` | Cost basis / market value / drawdown maths |
 | `src/proof.js` | Append-only, SHA-256 hash-chained proof log |
 | `src/agent.js` | Evaluate → sell → buy back → reset basis; logs everything |
@@ -119,7 +119,13 @@ health check `/api/health`).
 
 ## Limitations (honest list)
 
-- **Simulated prices** — there is no real market feed. Do not trade on it.
+- **Prices** — with `COINGECKO_API_KEY` set in the server environment,
+  REAP reads a live USD price from CoinGecko's Demo API (asset id
+  configurable via `COINGECKO_ASSET_ID`, default `stellar`; cached 60s).
+  Without a key, on a rate limit, or on any error it falls back to the
+  seeded simulated feed. The UI and `/api/state` always say which source
+  is active — `LIVE (CoinGecko, timestamp)` or `SIMULATED`. The key is
+  never committed to this repo.
 - **Demo position** — 1,000 units at 0.20 cost basis, mirroring the
   recorded run. No wallet behind it until you configure a testnet
   account and asset.

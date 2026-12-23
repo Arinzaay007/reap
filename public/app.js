@@ -16,7 +16,19 @@ async function api(path, options) {
 
 function renderState(state) {
   const p = state.position;
-  $('heroPrice').textContent = `${fmt(state.feed.currentPrice)} XLM`;
+  const live = state.feed.simulated === false;
+  const unit = live ? state.feed.currency || 'USD' : 'XLM';
+  $('feedBadge').textContent = live ? 'LIVE FEED · CoinGecko' : 'SIMULATED FEED';
+  $('feedBadge').className = live ? 'badge' : 'badge badge-sim';
+  $('feedBar').innerHTML = live
+    ? `<strong>Live price feed (CoinGecko)</strong> · updated ${esc(state.feed.updatedAt || '')}`
+    : '<strong>Simulated price feed</strong> · not market data';
+  $('heroPriceLabel').textContent = live ? `Live price (${unit} / unit)` : 'Simulated price (XLM / unit)';
+  $('heroPriceSub').textContent = live ? `CoinGecko · ${state.feed.updatedAt || ''}` : 'Simulated feed';
+  $('currentPriceLabel').textContent = live ? `Current price (live, CoinGecko)` : 'Current price (simulated)';
+  $('triggerPriceLabel').textContent = live ? 'Trigger price (live)' : 'Trigger price (simulated)';
+  $('ticksLabel').textContent = live ? 'Recent live prices' : 'Recent simulated ticks';
+  $('heroPrice').textContent = `${fmt(state.feed.currentPrice, 4)} ${unit}`;
   $('heroDrawdown').textContent = `${fmt(p.drawdownPct)}%`;
   $('heroThreshold').textContent = `Threshold: ${fmt(state.policy.thresholdPct, 1)}%`;
   $('heroRuns').textContent = String(state.proof.count);
@@ -27,7 +39,7 @@ function renderState(state) {
     ? `${state.asset.code} (demo — no wallet yet)` : state.asset.code;
   $('unitsHeld').textContent = fmt(p.units);
   $('costBasis').textContent = `${fmt(p.costBasisPerUnit)} XLM`;
-  $('currentPrice').textContent = `${fmt(state.feed.currentPrice)} XLM`;
+  $('currentPrice').textContent = `${fmt(state.feed.currentPrice, 4)} ${unit}`;
   // Server-computed from cost basis × (1 − threshold/100); null if unusable.
   $('triggerPrice').textContent = state.position.triggerPrice != null ? `${fmt(state.position.triggerPrice)} XLM` : '—';
   $('totalCost').textContent = `${fmt(p.totalCostBasis)} XLM`;
@@ -44,7 +56,7 @@ function renderState(state) {
     : `Drawdown is ${fmt(state.policy.thresholdPct - p.drawdownPct)} percentage points below the threshold.`;
 
   const ticks = state.feed.history.slice(-8).map((t) => `${fmt(t.price)}`).join(' → ');
-  $('recentTicks').textContent = state.feed.history.length ? `${ticks} XLM` : '—';
+  $('recentTicks').textContent = state.feed.history.length ? `${ticks} ${unit}` : '—';
 
   // Caps form — only fill when the user has not typed into it yet, or
   // after a save, so live refreshes never clobber in-progress edits.

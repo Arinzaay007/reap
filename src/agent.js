@@ -14,7 +14,7 @@ import { computePosition } from './position.js';
  * AFTER the run (cost basis reset only on a successful harvest).
  */
 export async function runAgent({ policy, feed, executor, proofLog, position, lastRunAt = null, now = Date.now(), tick = false }) {
-  const point = tick ? feed.tick() : feed.history().at(-1) || { price: feed.currentPrice() };
+  const point = tick ? await feed.tick() : feed.history().at(-1) || { price: feed.currentPrice() };
   const currentPrice = point.price;
   const ts = new Date(now).toISOString();
   const before = computePosition({ units: position.units, costBasisPerUnit: position.costBasisPerUnit, currentPrice });

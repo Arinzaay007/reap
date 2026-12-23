@@ -10,7 +10,7 @@
 <body>
   <div class="honesty-bar" role="note">
     <span><strong>Stellar testnet only</strong> · no real money</span>
-    <span><strong>Simulated price feed</strong> · not market data</span>
+    <span id="feedBar"><strong>Simulated price feed</strong> · not market data</span>
     <span><strong>Not tax advice</strong></span>
   </div>
 
@@ -45,7 +45,7 @@
 
       <div class="stat-strip" aria-live="polite">
         <div class="stat">
-          <span class="stat-label">Simulated price (XLM / unit)</span>
+          <span class="stat-label" id="heroPriceLabel">Simulated price (XLM / unit)</span>
           <span class="stat-value" id="heroPrice">—</span>
           <span class="stat-sub" id="heroPriceSub">Simulated feed</span>
         </div>
@@ -105,14 +105,14 @@
         <article class="card position-card">
           <div class="card-head">
             <h3>Position vs cost basis</h3>
-            <span class="badge badge-sim">SIMULATED FEED</span>
+            <span class="badge badge-sim" id="feedBadge">SIMULATED FEED</span>
           </div>
           <dl class="kv">
             <div><dt>Asset</dt><dd id="assetCode">—</dd></div>
             <div><dt>Units held</dt><dd id="unitsHeld">—</dd></div>
             <div><dt>Cost basis / unit</dt><dd id="costBasis">—</dd></div>
-            <div><dt>Current price (simulated)</dt><dd id="currentPrice">—</dd></div>
-            <div><dt>Trigger price (simulated)</dt><dd id="triggerPrice">—</dd></div>
+            <div><dt id="currentPriceLabel">Current price (simulated)</dt><dd id="currentPrice">—</dd></div>
+            <div><dt id="triggerPriceLabel">Trigger price (simulated)</dt><dd id="triggerPrice">—</dd></div>
             <div><dt>Total cost basis</dt><dd id="totalCost">—</dd></div>
             <div><dt>Market value</dt><dd id="marketValue">—</dd></div>
             <div><dt>Unrealised gain / loss</dt><dd id="unrealised">—</dd></div>
@@ -129,7 +129,7 @@
             <p class="bar-note" id="triggerNote">Waiting for state…</p>
           </div>
           <div class="feed-history">
-            <p class="mini-label">Recent simulated ticks</p>
+            <p class="mini-label" id="ticksLabel">Recent simulated ticks</p>
             <p class="ticks" id="recentTicks">—</p>
           </div>
         </article>
