@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: reap
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/state
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # No REAP_ENABLE_TESTNET_HARVEST, no secrets: the public
+      # deployment runs simulated demo harvests, clearly labelled.
+      # Real testnet proof is the recorded run in the proof log.

@@ -1,0 +1,22 @@
+{
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "express": "^5.3.0"
+  },
+  "description": "REAP \u2014 capped-permission tax-loss harvesting agent on Stellar testnet",
+  "engines": {
+    "node": "22.x"
+  },
+  "name": "reap",
+  "private": true,
+  "scripts": {
+    "demo": "node src/demo.js",
+    "harvest": "node scripts/harvest.js",
+    "start": "node src/server.js",
+    "test": "node --test",
+    "test:harvest": "node scripts/harvest.js",
+    "testnet:setup": "node scripts/testnet-setup.js"
+  },
+  "type": "module",
+  "version": "0.2.0"
+}

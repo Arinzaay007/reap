@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REAP — Book the loss. Keep the asset.</title>
+<meta name="description" content="REAP is a capped-permission tax-loss harvesting agent on Stellar: it sells and buys back inside owner limits, booking the loss while you keep the asset, with on-chain proof for every run.">
+<style>
+:root{--bg:#070b09;--panel:#0e1511;--panel2:#121c16;--line:#1f3126;--text:#eaf4ee;--muted:#a7c2b2;--accent:#3ddc84;--accent2:#ffd166;--red:#ff7a7a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+a{color:var(--accent)} .wrap{max-width:1080px;margin:auto;padding:0 20px}
+header{position:sticky;top:0;background:rgba(7,11,9,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
+nav{display:flex;align-items:center;gap:22px;padding:14px 0} .logo{font-weight:900;letter-spacing:.18em;font-size:20px}
+.logo span{color:var(--accent)} nav a{color:var(--muted);text-decoration:none;font-size:14px} nav a:hover{color:var(--text)}
+.pill{margin-left:auto;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--accent2)}
+.hero{padding:76px 0 44px} .kicker{color:var(--accent);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+h1{font-size:clamp(38px,6vw,64px);line-height:1.05;margin:14px 0} h1 em{color:var(--accent);font-style:normal}
+.lede{font-size:19px;color:var(--muted);max-width:680px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.btn{background:var(--accent);color:#04150b;font-weight:800;border:0;border-radius:12px;padding:13px 20px;cursor:pointer;font-size:15px;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)} .btn:disabled{opacity:.55;cursor:wait}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:38px 0 8px}
+.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.stat b{font-size:30px;display:block}.stat span{color:var(--muted);font-size:13px}
+section{padding:44px 0} h2{font-size:30px;margin:0 0 8px}.sub{color:var(--muted);max-width:720px;margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:22px}
+.step .n{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#04150b;font-weight:900;display:grid;place-items:center;margin-bottom:12px}
+.app-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-top:22px}@media(max-width:820px){.app-grid{grid-template-columns:1fr}}
+.row{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)} .row:last-child{border:0}
+.muted{color:var(--muted)} .big{font-size:34px;font-weight:900}.down{color:var(--red)} .up{color:var(--accent)}
+.bar{height:12px;background:#1a2920;border-radius:99px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--red))}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.decision{border-radius:12px;padding:14px;margin-top:14px;background:var(--panel2);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tag{font-size:11px;font-weight:800;letter-spacing:.06em;border-radius:99px;padding:3px 8px;border:1px solid var(--line)}
+.tag.real{color:var(--accent)} .tag.sim{color:var(--accent2)}
+.limits li{margin:10px 0;color:var(--muted)} .limits b{color:var(--text)}
+footer{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--muted);font-size:14px}
+#toast{margin-top:14px;min-height:24px}
+</style></head><body>
+<header><div class="wrap"><nav>
+  <div class="logo">REAP<span>.</span></div>
+  <a href="#how">How it works</a><a href="#app">App</a><a href="#proof">Proof log</a><a href="#limits">Limits &amp; safety</a>
+  <span class="pill">Stellar testnet · simulated price feed</span>
+</nav></div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="kicker">Tax-loss harvesting agent · Stellar</div>
+    <h1>Book the loss.<br><em>Keep the asset.</em></h1>
+    <p class="lede">Your coin fell. That loss is worth money at tax time — if you realize it. REAP watches your position against what you paid, and when the drop passes your threshold it sells and buys straight back on the Stellar DEX: loss booked, asset kept, proof recorded. All inside caps you set. The agent never gets unlimited keys.</p>
+    <div class="cta"><a class="btn" href="#app">Open the app</a><a class="btn ghost" href="#proof">See on-chain proof</a></div>
+    <div class="stats" id="stats"><div class="stat"><b>…</b><span>loading</span></div></div>
+  </div>
+
+  <section id="how">
+    <h2>Four steps, owner in control</h2>
+    <p class="sub">One capped permission. Hard limits checked before every run — the agent cannot exceed them, and it only ever trades the vault you funded.</p>
+    <div class="grid">
+      <div class="card step"><div class="n">1</div><h3>Set your caps</h3><p class="muted">Drawdown threshold, max quantity per run, max proceeds, cooldown. Your rules, enforced in code before any trade.</p></div>
+      <div class="card step"><div class="n">2</div><h3>Agent watches</h3><p class="muted">REAP monitors your position against its cost basis. Above threshold, it does nothing. Patience is a feature.</p></div>
+      <div class="card step"><div class="n">3</div><h3>Sell + buy back</h3><p class="muted">Past your threshold, REAP sells the capped quantity on the Stellar DEX and buys the same quantity straight back. Position restored, loss realized.</p></div>
+      <div class="card step"><div class="n">4</div><h3>Proof, not promises</h3><p class="muted">Every run is logged with transaction hashes you can verify on Stellar Expert. No hash, it didn't happen.</p></div>
+    </div>
+  </section>
+
+  <section id="app">
+    <h2>App</h2>
+    <p class="sub">Live demo position. Price feed is <b>simulated</b> and labelled — drag the price to see the decision change. The recorded run in the proof log is real Stellar testnet.</p>
+    <div class="app-grid">
+      <div class="card">
+        <div class="muted">Position · REAP demo asset · simulated feed</div>
+        <div class="big" id="qty">—</div>
+        <div class="row"><span class="muted">Cost basis</span><b id="basis">—</b></div>
+        <div class="row"><span class="muted">Current price (simulated)</span><b id="price">—</b></div>
+        <div class="row"><span class="muted">Drawdown</span><b id="dd">—</b></div>
+        <div class="row"><span class="muted">Unrealized loss</span><b id="unreal">—</b></div>
+        <div class="bar"><i id="bar" style="width:0%"></i></div>
+        <label class="muted" for="slider">Simulate price $0.05 – $0.30</label>
+        <input type="range" id="slider" min="5" max="30" value="12">
+        <div class="decision" id="decision">Loading…</div>
+        <div class="cta"><button class="btn" id="harvestBtn">Run demo harvest</button></div>
+        <div id="toast" class="muted"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Owner permission</h3>
+        <p class="muted">The caps the agent cannot break. Checked before every run; a breach blocks the trade.</p>
+        <div id="caps"></div>
+        <div class="decision">Vault model: the agent trades only a capped vault you funded — never your main wallet, never unlimited keys. Soroban smart-account enforcement is the next step; today caps are enforced in agent code.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="proof">
+    <h2>Proof log</h2>
+    <p class="sub">Real runs link to Stellar Expert. Simulated demo runs are labelled and carry no hashes — we don't fake evidence.</p>
+    <div class="card" style="overflow-x:auto"><table>
+      <thead><tr><th>When</th><th>Type</th><th>Harvested</th><th>Booked loss</th><th>Sell</th><th>Buy-back</th></tr></thead>
+      <tbody id="runs"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section id="limits">
+    <h2>Limits &amp; safety</h2>
+    <p class="sub">Straight talk, because judges and users both deserve it.</p>
+    <ul class="limits">
+      <li><b>Testnet only.</b> No mainnet money moves in this build. Demo asset, demo liquidity (our own market-maker offers).</li>
+      <li><b>Price feed simulated.</b> The decision demo uses a labelled simulated price. Production needs a real price/PnL feed and your actual cost basis from trade history.</li>
+      <li><b>Not tax advice.</b> REAP books the loss and records proof. Whether it reduces your tax depends on your jurisdiction — capital-loss offset and wash-sale rules vary. No guaranteed savings.</li>
+      <li><b>Caps in code, not yet on-chain.</b> Owner limits are enforced by the agent over a capped vault today; Soroban smart-account permission is next.</li>
+      <li><b>One asset, one position.</b> Threshold trigger only. Real assets need real DEX depth and slippage guards.</li>
+    </ul>
+  </section>
+</main>
+<footer><div class="wrap">REAP — Realize losses, Exit and re-Accumulate with Proof. Built on Stellar testnet. Simulated price feed · not tax advice.</div></footer>
+
+<script>
+let S=null;
+const $=id=>document.getElementById(id);
+const money=n=>'$'+Number(n).toFixed(2);
+function render(){
+  const price=+$('slider').value/100, p=S.position, pol=S.policy;
+  const dd=Math.max(0,(p.costBasisUsd-price)/p.costBasisUsd*100);
+  const should=dd>=pol.thresholdPct, qty=should?Math.min(p.quantity,pol.maxQuantityPerRun):0;
+  const booked=Math.max(0,(p.costBasisUsd-price)*qty);
+  $('qty').textContent=p.quantity.toLocaleString()+' REAP';
+  $('basis').textContent=money(p.costBasisUsd); $('price').textContent=money(price);
+  $('dd').innerHTML='<span class="'+(dd>0?'down':'up')+'">−'+dd.toFixed(1)+'%</span>';
+  $('unreal').textContent=money(Math.max(0,(p.costBasisUsd-price)*p.quantity));
+  $('bar').style.width=Math.min(100,dd)+'%';
+  $('decision').innerHTML=should
+    ? '<b>Decision: HARVEST '+qty+' REAP</b> — book '+money(booked)+' loss, buy '+qty+' straight back, keep the position.'
+    : '<b>Decision: HOLD</b> — drawdown '+dd.toFixed(1)+'% is below your '+pol.thresholdPct+'% threshold. Nothing to book yet.';
+  $('caps').innerHTML=
+    '<div class="row"><span class="muted">Threshold</span><b>'+pol.thresholdPct+'% drawdown</b></div>'+
+    '<div class="row"><span class="muted">Max per run</span><b>'+pol.maxQuantityPerRun+' REAP</b></div>'+
+    '<div class="row"><span class="muted">Max proceeds</span><b>'+pol.maxProceedsXlmPerRun+' XLM</b></div>'+
+    '<div class="row"><span class="muted">Cooldown</span><b>'+(pol.cooldownMs/1000)+'s between runs</b></div>';
+  $('stats').innerHTML=
+    '<div class="stat"><b>'+S.totals.realTestnetRuns+'</b><span>real testnet run(s) with hashes</span></div>'+
+    '<div class="stat"><b>'+money(S.totals.bookedLossUsd)+'</b><span>loss booked in proof log</span></div>'+
+    '<div class="stat"><b>'+pol.thresholdPct+'%</b><span>owner drawdown threshold</span></div>'+
+    '<div class="stat"><b>'+pol.maxQuantityPerRun+'</b><span>max REAP per run (cap)</span></div>';
+  $('runs').innerHTML=S.runs.length?S.runs.map(r=>'<tr><td>'+new Date(r.at).toLocaleString()+'</td>'+
+    '<td><span class="tag '+(r.simulated?'sim':'real')+'">'+(r.simulated?'SIMULATED':'TESTNET')+'</span></td>'+
+    '<td>'+r.harvestQuantity+' REAP</td><td>'+money(r.bookedLossUsd)+'</td>'+
+    '<td>'+(r.sellUrl?'<a target="_blank" rel="noopener" href="'+r.sellUrl+'">'+r.sellTx.slice(0,10)+'…</a>':'—')+'</td>'+
+    '<td>'+(r.buyUrl?'<a target="_blank" rel="noopener" href="'+r.buyUrl+'">'+r.buyTx.slice(0,10)+'…</a>':'—')+'</td></tr>').join('')
+    :'<tr><td colspan="6" class="muted">No runs yet.</td></tr>';
+  $('harvestBtn').textContent='Run demo harvest ('+S.demoHarvestMode+')';
+}
+async function load(){ S=await (await fetch('/api/state')).json(); render(); }
+$('slider').addEventListener('input',render);
+$('harvestBtn').addEventListener('click',async()=>{
+  const b=$('harvestBtn'); b.disabled=true; $('toast').textContent='Running…';
+  try{
+    const r=await fetch('/api/demo-harvest',{method:'POST'}); const d=await r.json();
+    $('toast').textContent=d.ok
+      ? (d.run.simulated?'Simulated run logged — no chain transaction, no fake hashes.':'Testnet run done — hashes in proof log.')
+      : 'Blocked: '+d.reason;
+    await load();
+  }catch(e){ $('toast').textContent='Failed: '+e.message; }
+  b.disabled=false;
+});
+load();
+</script></body></html>
