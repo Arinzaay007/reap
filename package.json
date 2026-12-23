@@ -1,0 +1,19 @@
+{
+  "name": "reap",
+  "version": "0.1.0",
+  "private": true,
+  "description": "REAP — tax-loss harvesting agent on Stellar testnet. Book the loss. Keep the asset.",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js",
+    "fund-testnet": "node scripts/fund-testnet.js"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  }
+}
