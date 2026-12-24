@@ -4,7 +4,6 @@
   "private": true,
   "description": "REAP \u2014 tax-loss harvesting agent on Stellar testnet. Book the loss. Keep the asset.",
   "type": "module",
-  "main": "src/server.js",
   "engines": {
     "node": "24.x"
   },
