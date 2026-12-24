@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 node_modules/
+target/
 data/*.json
 coverage/
 *.log

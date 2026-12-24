@@ -12,6 +12,7 @@ import { createProofLog, verifyProofLog, stellarExpertTxUrl } from './proof.js';
 import { loadProofLog, saveProofLog } from './store.js';
 import { runAgent } from './agent.js';
 import { RECORDED_RUNS } from './evidence.js';
+import { sorobanConfig, readContractCaps } from './soroban.js';
 import {
   createSimulatedExecutor, createTestnetOfferExecutor, getStellarConfig, assertTestnetOnly,
 } from './stellar.js';
@@ -42,6 +43,7 @@ export function createState(env = process.env, { proofFile = PROOF_FILE } = {}) 
     stellarConfig,
     proofLog,
     position: { units: 1000, costBasisPerUnit: 0.2 },
+    soroban: sorobanConfig(env),
     lastRunAt: null,
     persist: () => { try { saveProofLog(proofFile, proofLog); } catch { /* persistence is best-effort; the in-memory log remains authoritative for this process */ } },
   };
@@ -99,6 +101,9 @@ export function stateView(state) {
       } : null,
     },
     asset: { code: state.stellarConfig.assetCode || 'DEMO', issuer: state.stellarConfig.assetIssuer || null, demoPosition: !state.stellarConfig.hasAsset },
+    // On-chain mirror of the caps, when REAP_SOROBAN_CONTRACT_ID is set.
+    // Off-chain policy above remains the source of truth for decisions.
+    soroban: state.soroban ? { enabled: state.soroban.enabled, contractId: state.soroban.contractId } : { enabled: false, contractId: null },
   };
 }
 
@@ -145,6 +150,11 @@ export function createHandler(state = createState()) {
       if (url.pathname === '/api/evidence' && req.method === 'GET') {
         // Recorded run, kept separate from the live proof log.
         return json(res, 200, { network: 'testnet', runs: RECORDED_RUNS });
+      }
+      if (url.pathname === '/api/soroban' && req.method === 'GET') {
+        // Optional on-chain caps mirror. Falls back to off-chain caps
+        // (and says so) when unconfigured or unreachable — never throws.
+        return json(res, 200, await readContractCaps(state.soroban || sorobanConfig({})));
       }
       if (url.pathname === '/api/proof' && req.method === 'GET') {
         const entries = state.proofLog.entries();

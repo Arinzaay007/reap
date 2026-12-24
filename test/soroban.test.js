@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Keypair, nativeToScVal } from '@stellar/stellar-sdk';
+import {
+  sorobanConfig, assertTestnetRpcUrl, parseCapsScVal, readContractCaps,
+} from '../src/soroban.js';
+import { createApp } from '../src/server.js';
+
+test('soroban mirror is off by default and enabled by contract id', () => {
+  assert.deepEqual(sorobanConfig({}), {
+    enabled: false, contractId: null, rpcUrl: 'https://soroban-testnet.stellar.org',
+  });
+  const cfg = sorobanConfig({ REAP_SOROBAN_CONTRACT_ID: 'CABC123' });
+  assert.equal(cfg.enabled, true);
+  assert.equal(cfg.contractId, 'CABC123');
+});
+
+test('only the testnet Soroban RPC host is accepted', () => {
+  assert.equal(assertTestnetRpcUrl('https://soroban-testnet.stellar.org'), true);
+  assert.throws(() => assertTestnetRpcUrl('https://soroban-mainnet.stellar.org'), /non-testnet/);
+  assert.throws(() => assertTestnetRpcUrl('not a url'), /Invalid/);
+});
+
+test('parseCapsScVal maps a get_caps struct into plain values', () => {
+  const owner = Keypair.random().publicKey();
+  const agent = Keypair.random().publicKey();
+  const scVal = nativeToScVal({
+    owner, agent, enabled: true, threshold_bps: 1500,
+    max_units: 1000000000, max_proceeds: 500000000, cooldown_secs: 3600,
+  }, { type: 'struct' });
+  const caps = parseCapsScVal(scVal);
+  assert.equal(caps.owner, owner);
+  assert.equal(caps.agent, agent);
+  assert.equal(caps.enabled, true);
+  assert.equal(caps.thresholdBps, 1500);
+  assert.equal(caps.maxUnitsStroops, 1000000000n);
+  assert.equal(caps.maxProceedsStroops, 500000000n);
+  assert.equal(caps.cooldownSecs, 3600);
+});
+
+test('readContractCaps reports off-chain when unconfigured', async () => {
+  const result = await readContractCaps(sorobanConfig({}));
+  assert.deepEqual(result, { enabled: false, available: false, caps: null, source: 'off-chain' });
+});
+
+test('readContractCaps falls back (never throws) on a non-testnet RPC URL', async () => {
+  const result = await readContractCaps(sorobanConfig({
+    REAP_SOROBAN_CONTRACT_ID: 'CABC123',
+    SOROBAN_RPC_URL: 'https://soroban-mainnet.stellar.org',
+  }));
+  assert.equal(result.enabled, true);
+  assert.equal(result.available, false);
+  assert.equal(result.caps, null);
+  assert.equal(result.source, 'off-chain-fallback');
+  assert.match(result.error, /non-testnet/);
+});
+
+async function withApp(t, state) {
+  const server = createApp(state);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => new Promise((r) => server.close(r)));
+  return `http://127.0.0.1:${server.address().port}`;
+}
+
+test('/api/soroban reports disabled state without a contract id', async (t) => {
+  const base = await withApp(t, { soroban: sorobanConfig({}) });
+  const body = await (await fetch(`${base}/api/soroban`)).json();
+  assert.equal(body.enabled, false);
+  assert.equal(body.source, 'off-chain');
+});
+
+test('/api/soroban falls back instead of 500-ing when the RPC is unusable', async (t) => {
+  const base = await withApp(t, {
+    soroban: sorobanConfig({
+      REAP_SOROBAN_CONTRACT_ID: 'CABC123',
+      SOROBAN_RPC_URL: 'https://soroban-mainnet.stellar.org',
+    }),
+  });
+  const res = await fetch(`${base}/api/soroban`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.available, false);
+  assert.equal(body.source, 'off-chain-fallback');
+});
