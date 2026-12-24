@@ -4,45 +4,105 @@ A tax-loss harvesting agent on **Stellar testnet**. REAP watches a position
 against its cost basis. The owner sets hard caps once — a drawdown threshold,
 a maximum units per run, a maximum proceeds amount, and a cooldown. When the
 position falls past the threshold, the agent sells and buys back inside those
-caps, so the loss is booked while the asset is kept. Every evaluation is
-written to an append-only proof log.
+caps, so the loss is booked while the asset is kept. Every evaluation —
+harvest, no-trigger, or blocked — is written to an append-only, hash-chained
+proof log.
 
-> **Testnet only. Simulated price feed. Not tax advice.**
-> This demo moves no real money and its prices are a labelled simulation,
-> not market data. Tax-loss harvesting rules vary by jurisdiction —
+> **Testnet only. Not tax advice.**
+> This demo moves no real money. Prices come from a live CoinGecko feed when
+> a key is configured, and from a clearly labelled simulation otherwise
+> (see Price feed below). Tax-loss harvesting rules vary by jurisdiction —
 > consult a qualified tax professional.
 
-## Run it (one command)
+## 4 clicks for judges
+
+1. **The recorded sell** — 100 units sold on Stellar testnet, successful:
+   https://stellar.expert/explorer/testnet/tx/e7d1ca2b975e65827cdcc372994834998f6c955390f680383db526118e8b76b8
+2. **The recorded buy-back** — the same 100 units bought straight back, so
+   the position ends where it started:
+   https://stellar.expert/explorer/testnet/tx/a99003fb978787fc501cd841ae0b13608d1dc3f91251dfba1716bcf7c05db077
+3. **The agent account** that signed both:
+   https://stellar.expert/explorer/testnet/account/GAHNMG7Q3UWP4QZGDSGN5W6DDVTDOJOPYCDXRXYYRZOBWL7MIC4C4WKI
+4. **Run it yourself, no keys** — `npm ci && npm start`, open
+   <http://localhost:3000>, press **Check now**, then read the proof log at
+   <http://localhost:3000/api/proof>. Full steps under
+   [Check it yourself](#check-it-yourself-no-keys-needed).
+
+There is no hosted demo URL yet — that is still pending, so for now the
+local run above is the way in. Nothing in the default mode touches the
+chain, and no keys or configuration are needed.
+
+## Proof: one recorded testnet run
+
+This run really happened on Stellar testnet and both transactions are
+linked above. The price that triggered it was simulated and the asset is a
+demo asset with no market — that part is labelled, not hidden.
+
+| | |
+| --- | --- |
+| Position | 1,000 units, cost basis $0.20 per unit |
+| Price at evaluation | $0.12 (simulated) — 40% below cost |
+| Owner caps | 15% drawdown threshold, max 100 units per run, max 50 XLM proceeds, 60-minute cooldown |
+| What the agent did | Harvested 100 units (the cap, not the whole position): sold, then bought the same 100 back |
+| Loss booked | $8.00 — 100 × ($0.20 − $0.12) |
+| Position afterwards | 1,000 units again. The loss is on the record; the asset was kept |
+| Sell | 100 units @ 0.09 XLM, ledger 6391374, successful |
+| Buy-back | 100 units for 10.1 XLM, ledger 6391375, successful |
+| Agent | `GAHNMG7Q3UWP4QZGDSGN5W6DDVTDOJOPYCDXRXYYRZOBWL7MIC4C4WKI` |
+
+The demo position in the app uses these same numbers, so what you see on
+screen and what the explorer shows are one story, not two.
+
+## Check it yourself (no keys needed)
 
 ```bash
-npm ci && npm start
+git clone https://github.com/Arinzaay007/reap.git
+cd reap
+npm ci
+npm test        # 48 tests, node:test, no extra dependencies
+npm start       # then open http://localhost:3000
 ```
 
-Then open <http://localhost:3000>. No keys or configuration are needed —
-the default execution mode is `simulated`, and the UI shows the position,
-caps panel, drawdown, and proof log. Press **Check now** to run an evaluation;
-it is logged whether or not it triggers.
+The default execution mode is `simulated`: the UI shows the position, caps
+panel, drawdown, and proof log, and **Check now** runs an evaluation that is
+logged whether or not it triggers. Simulated runs carry a local SHA-256 log
+hash and no chain hash — the API says so (`stellarSellHash: null`), and the
+recorded evidence above is shown separately from the live log.
 
-```bash
-npm test          # 44 tests (node:test, no extra dependencies)
-```
+Useful endpoints while it runs:
+
+- `GET /api/state` — position, caps, and which price feed is active
+- `GET /api/proof` — the hash-chained proof log, with chain verification
+- `GET /api/evidence` — the recorded testnet run
+- `GET /api/health` — network and execution mode
 
 ## How it works
 
 1. **Set hard caps** — threshold %, max units per run, max proceeds (XLM),
-   cooldown. Caps are validated in `src/policy.js` and enforced on every run.
+   cooldown. Caps are validated in `src/policy.js` and checked on every run
+   before anything is sold.
 2. **Watch** — the agent compares the current price with the recorded cost
-   basis. The demo feed is a seeded, deterministic random walk, labelled
-   `SIMULATED PRICE FEED` in the API and the UI.
+   basis (see Price feed for where the price comes from).
 3. **Sell + buy back** — past the threshold, and only inside the caps and
    cooldown, the agent sells up to the allowed size and buys the same units
    back. The cost basis resets to the buy-back price; the units are kept.
    A failed sell or buy-back is logged as `blocked`, never as a harvest.
-4. **Proof** — every run (harvest, no-trigger, blocked) goes into a
-   hash-chained proof log (`src/proof.js`, persisted to
-   `data/proof-log.json`). Log hashes prove the record was not edited;
-   Stellar transaction hashes appear only after a real testnet submit and
-   link to Stellar Expert (testnet).
+4. **Proof** — every run goes into the hash-chained proof log
+   (`src/proof.js`, persisted to `data/proof-log.json`). Each entry covers
+   the hash of the one before it, so edits break the chain. Stellar
+   transaction hashes appear only after a real testnet submit and link to
+   Stellar Expert (testnet).
+
+## Price feed
+
+With `COINGECKO_API_KEY` set in the server environment, REAP reads a live
+USD price from CoinGecko's Demo API (asset id configurable via
+`COINGECKO_ASSET_ID`, default `stellar`; cached 60 seconds, 5-second
+timeout). Without a key, on a rate limit, or on any API error, it falls
+back to a seeded, deterministic simulated feed. Either way the UI and
+`/api/state` say which source is active — `LIVE FEED · CoinGecko` with a
+timestamp, or `SIMULATED FEED` with the fallback reason. The key lives in
+the server environment only and is never committed to this repo.
 
 ## Real testnet execution (opt-in)
 
@@ -67,35 +127,6 @@ Testnet execution is **off by default**. To use it:
    `npm run harvest`. The executor (`src/stellar.js`) throws on any
    non-testnet host or network passphrase.
 
-## Evidence
-
-**Verified on Stellar Expert on 2026-12-23** (`src/evidence.js`,
-shown in the UI's recorded-evidence section, separate from the live
-proof log):
-
-- Agent: `GAHNMG7Q3UWP4QZGDSGN5W6DDVTDOJOPYCDXRXYYRZOBWL7MIC4C4WKI`
-- Position: 1,000 REAP, cost basis $0.20, simulated current price $0.12
-  (−40%, threshold 15%) → harvested 100 REAP, booked $8.00 loss.
-- Sell 100 REAP @ 0.09 XLM — ledger 6391374, Successful:
-  https://stellar.expert/explorer/testnet/tx/e7d1ca2b975e65827cdcc372994834998f6c955390f680383db526118e8b76b8
-- Buy back 100 REAP for 10.1 XLM — ledger 6391375, Successful:
-  https://stellar.expert/explorer/testnet/tx/a99003fb978787fc501cd841ae0b13608d1dc3f91251dfba1716bcf7c05db077
-
-The live proof log (runs made through this codebase's server) still starts
-empty. Simulated runs carry no chain hash — only a local SHA-256 log hash.
-When a testnet run is executed here, its sell and buy-back hashes appear in
-the proof log with Stellar Expert (testnet) links.
-
-What *is* verifiable today:
-
-- `npm test` — 44 tests covering caps, thresholds, cooldown, harvest
-  sizing, proof-log chaining/tamper detection, the agent end-to-end with
-  mocked executors, testnet guards, and the HTTP API.
-- The demo position matches the recorded run (1,000 units, 0.20 cost
-  basis, simulated price from 0.12), so the on-screen story and the
-  evidence above are the same numbers. Simulated runs are labelled and
-  carry `stellarSellHash: null`.
-
 ## Architecture
 
 | File | Responsibility |
@@ -114,21 +145,27 @@ What *is* verifiable today:
 | `scripts/harvest.js` | One real offer-based testnet harvest run |
 | `public/` | Dark fintech UI: hero, 4 steps, live app view, proof log, evidence, safety |
 
-Deploy: `render.yaml` is included (build `npm ci`, start `npm start`,
-health check `/api/health`).
+Deploy: `render.yaml` and a `Dockerfile`/`fly.toml` are included
+(build `npm ci`, start `npm start`, health check `/api/health`). A public
+hosted instance, when one is up, runs in simulated mode only and submits
+no transactions.
 
-## Limitations (honest list)
+## Limits, honestly
 
-- **Prices** — with `COINGECKO_API_KEY` set in the server environment,
-  REAP reads a live USD price from CoinGecko's Demo API (asset id
-  configurable via `COINGECKO_ASSET_ID`, default `stellar`; cached 60s).
-  Without a key, on a rate limit, or on any error it falls back to the
-  seeded simulated feed. The UI and `/api/state` always say which source
-  is active — `LIVE (CoinGecko, timestamp)` or `SIMULATED`. The key is
-  never committed to this repo.
-- **Demo position** — 1,000 units at 0.20 cost basis, mirroring the
-  recorded run. No wallet behind it until you configure a testnet
-  account and asset.
+- **Caps are enforced by this app, not by a contract — yet.** The policy
+  checks in `src/policy.js` run before every harvest, but they are
+  application code, not an on-chain permission. Moving the caps into a
+  Soroban contract so the chain itself refuses an over-cap run is the
+  next step; until that lands and is tested, this README will keep
+  saying so.
+- **Testnet, demo asset.** The recorded run used a demo asset with no
+  real market and a simulated trigger price. No mainnet, no real money.
+- **Proof log starts empty.** On a fresh clone or deployment the live log
+  has no entries; the recorded run is presented separately as evidence.
+  Entries appear as you run evaluations, and only real testnet submits
+  carry chain hashes.
+- **Hosted mode is simulated.** Any public deployment is read-and-simulate
+  only; it holds no keys and submits nothing.
 - **Simplified basis accounting** — a harvest resets the whole position's
   cost basis to the buy-back price; real lot-level accounting is out of
   scope.
@@ -136,11 +173,8 @@ health check `/api/health`).
   tick's price. The real testnet executor fills at fixed offer prices
   (0.09 sell / ≤0.11 buy-back by default), which is what the recorded
   run used; real assets need real DEX depth and slippage guards.
-- **No live run through this server yet** — the verified hashes are the
-  recorded run in Evidence. `npm run harvest` reproduces it locally
-  after `npm run testnet:setup`.
 - **Not tax advice** — wash-sale rules, holding periods, and reporting
-  treatment vary. This is a testnet proof of concept.
+  treatment vary by jurisdiction. This is a testnet proof of concept.
 
 ## Safety constraints
 
