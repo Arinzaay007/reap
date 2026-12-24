@@ -38,9 +38,10 @@ fn happy_path_authorizes_and_records_the_harvest() {
 
     // Exactly at the threshold counts (drawdown >= threshold).
     assert!(client.authorize_harvest(&MAX_UNITS, &MAX_PROCEEDS, &THRESHOLD_BPS));
-    assert_eq!(client.last_harvest(), Some(0));
-    // One harvest event, with the run's numbers in it.
+    // One harvest event, with the run's numbers in it. Read events before
+    // any further call: events().all() reflects the last invocation.
     assert_eq!(env.events().all().len(), 1);
+    assert_eq!(client.last_harvest(), Some(0));
 }
 
 #[test]
@@ -165,12 +166,12 @@ fn non_owner_cannot_call_set_caps() {
             fn_name: "init",
             args: vec![
                 &env,
-                owner.clone(),
-                agent.clone(),
-                THRESHOLD_BPS,
-                MAX_UNITS,
-                MAX_PROCEEDS,
-                COOLDOWN_SECS,
+                owner.clone().into_val(&env),
+                agent.clone().into_val(&env),
+                THRESHOLD_BPS.into_val(&env),
+                MAX_UNITS.into_val(&env),
+                MAX_PROCEEDS.into_val(&env),
+                COOLDOWN_SECS.into_val(&env),
             ],
             sub_invokes: &[],
         },

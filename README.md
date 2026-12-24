@@ -28,9 +28,21 @@ proof log.
    <http://localhost:3000/api/proof>. Full steps under
    [Check it yourself](#check-it-yourself-no-keys-needed).
 
-There is no hosted demo URL yet — that is still pending, so for now the
-local run above is the way in. Nothing in the default mode touches the
-chain, and no keys or configuration are needed.
+Hosted demo (simulated mode, submits nothing):
+https://reap-iota.vercel.app — or run it locally as above. Nothing in
+the default mode touches the chain, and no keys or configuration are
+needed.
+
+## Pages
+
+Each nav item is its own page: **Home** (`/`) hero, stats and recorded
+evidence; **Position** (`/position`) position vs cost basis with Check now;
+**Every run** (`/runs`) the full proof log; **Try an account** (`/try`)
+paste any Stellar testnet address for a read-only, simulated capped
+harvest — no money, no keys, nothing sent, and cost basis is supplied by
+you because it is not stored on-chain; **Verify** (`/verify`) recomputes
+the proof-log hash chain in your browser; **Set up** (`/setup`) the hard
+caps every page obeys.
 
 ## Proof: one recorded testnet run
 
@@ -59,7 +71,7 @@ screen and what the explorer shows are one story, not two.
 git clone https://github.com/Arinzaay007/reap.git
 cd reap
 npm ci
-npm test        # 56 tests, node:test, no extra dependencies
+npm test        # 61 tests, node:test, no extra dependencies
 npm start       # then open http://localhost:3000
 ```
 
@@ -75,6 +87,7 @@ Useful endpoints while it runs:
 - `GET /api/proof` — the hash-chained proof log, with chain verification
 - `GET /api/evidence` — the recorded testnet run
 - `GET /api/health` — network and execution mode
+- `POST /api/try-account` — read-only testnet balance lookup + capped simulation (nothing sent)
 
 ## How it works
 
@@ -145,7 +158,8 @@ Testnet execution is **off by default**. To use it:
 | `scripts/harvest.js` | One real offer-based testnet harvest run |
 | `src/soroban.js` | Optional on-chain caps mirror (Soroban RPC read, `REAP_SOROBAN_CONTRACT_ID`) |
 | `contracts/caps/` | Soroban capped-permission contract (Rust) — see below |
-| `public/` | Dark fintech UI: hero, 4 steps, live app view, proof log, evidence, safety |
+| `src/try-account.js` | Read-only Horizon testnet lookup + capped Try-an-account simulation |
+| `public/` | Multi-page dark fintech UI: Home, Position, Every run, Try an account, Verify, Set up |
 
 Deploy: `render.yaml` and a `Dockerfile`/`fly.toml` are included
 (build `npm ci`, start `npm start`, health check `/api/health`). A public

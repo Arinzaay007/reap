@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="REAP — a tax-loss harvesting agent on Stellar testnet. Set hard caps once; when a position falls past your threshold, the agent sells and buys back to book the loss and keep the asset. Simulated price feed. Not tax advice." />
+  <meta name="description" content="REAP — a tax-loss harvesting agent on Stellar testnet. Set hard caps once; when a position falls past your threshold, the agent sells and buys back to book the loss and keep the asset. Live or labelled simulated price feed. Not tax advice." />
   <title>REAP — Book the loss. Keep the asset.</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -15,33 +16,62 @@
   </div>
 
   <header class="site-header">
-    <a class="brand" href="#top" aria-label="REAP home"><span class="brand-mark">R</span>REAP</a>
-    <nav aria-label="Sections">
-      <a href="#how">How it works</a>
-      <a href="#app">Live demo</a>
-      <a href="#proof">Proof log</a>
-      <a href="#evidence">Evidence</a>
-      <a href="#safety">Safety</a>
+    <a class="brand" href="/" data-route aria-label="REAP home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" role="img" aria-label="REAP logo"><rect width="64" height="64" rx="14" fill="url(#rg)"/><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb03a"/><stop offset="1" stop-color="#e63b12"/></linearGradient></defs><path d="M18 50V14h15a11 11 0 0 1 3.4 21.4L47 50h-9.6l-9-13.6H26V50zM26 21v8.4h6.6a4.2 4.2 0 1 0 0-8.4z" fill="#2a0d04"/></svg></span>REAP</a>
+    <nav aria-label="Pages" id="mainNav">
+      <a href="/" data-route data-page-link="home">Home</a>
+      <a href="/position" data-route data-page-link="position">Position</a>
+      <a href="/runs" data-route data-page-link="runs">Every run</a>
+      <a href="/try" data-route data-page-link="try">Try an account</a>
+      <a href="/verify" data-route data-page-link="verify">Verify</a>
     </nav>
-    <a class="btn btn-small" href="#app">Open the demo</a>
+    <a class="btn btn-small" href="/setup" data-route data-page-link="setup">Set up</a>
   </header>
 
   <main id="top">
+    <div class="page" data-page="home">
     <!-- HERO -->
     <section class="hero">
-      <p class="eyebrow">Tax-loss harvesting agent · Stellar testnet</p>
-      <h1>Book the loss.<br />Keep the asset.</h1>
-      <p class="lede">
-        REAP watches a Stellar position against its cost basis. Set hard caps once —
-        a threshold, a maximum per run, a proceeds ceiling, a cooldown. When the
-        position falls past the threshold, the agent sells and buys back inside
-        those caps, and writes every run to a proof log.
-      </p>
-      <div class="hero-ctas">
-        <a class="btn" href="#app">Watch the live demo</a>
-        <a class="btn btn-ghost" href="#proof">See the proof log</a>
+      <div class="hero-bg-word" aria-hidden="true">REAP</div>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Tax-loss harvesting agent · Stellar testnet</p>
+          <h1>Book the loss.<br />Keep the asset.</h1>
+          <p class="hero-side-note">Caps set once.<br />Agent does the rest.</p>
+        </div>
+        <div class="claw-wrap" aria-hidden="true">
+          <svg class="claw" viewBox="0 0 520 560" role="img" aria-label="Agent claw gripping an asset card">
+            <defs>
+              <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a2417"/><stop offset=".45" stop-color="#170a06"/><stop offset="1" stop-color="#5a2c18"/></linearGradient>
+              <linearGradient id="cardg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241009"/><stop offset="1" stop-color="#090403"/></linearGradient>
+              <linearGradient id="rg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffcf6e"/><stop offset="1" stop-color="#ff4a1c"/></linearGradient>
+            </defs>
+            <ellipse cx="260" cy="38" rx="118" ry="42" fill="url(#metal)"/>
+            <rect x="218" y="52" width="84" height="72" rx="18" fill="url(#metal)"/>
+            <circle cx="260" cy="140" r="34" fill="url(#metal)"/><circle cx="260" cy="140" r="13" fill="#ff8a3c"/>
+            <path d="M238 150 L128 252 L92 330" fill="none" stroke="url(#metal)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M282 150 L392 252 L428 330" fill="none" stroke="url(#metal)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M260 168 L260 300" stroke="url(#metal)" stroke-width="26" stroke-linecap="round"/>
+            <circle cx="128" cy="252" r="24" fill="#2a1208"/><circle cx="392" cy="252" r="24" fill="#2a1208"/>
+            <circle cx="128" cy="252" r="9" fill="#ffb03a"/><circle cx="392" cy="252" r="9" fill="#ffb03a"/>
+            <rect x="118" y="318" width="284" height="176" rx="18" fill="url(#cardg)" stroke="#6b341c" stroke-width="2"/>
+            <rect x="148" y="372" width="52" height="40" rx="7" fill="none" stroke="#ffb03a" stroke-width="4"/>
+            <path d="M148 392h52M174 372v40" stroke="#ffb03a" stroke-width="3"/>
+            <path d="M292 462V348h42a30 30 0 0 1 9 58l34 56h-27l-25-38h-15v38zM310 366v23h18a11.5 11.5 0 1 0 0-23z" fill="url(#rg3)" opacity=".92"/>
+            <text x="148" y="462" fill="#ffd9b8" font-family="monospace" font-size="17" letter-spacing="3">1,000 UNITS</text>
+            <path d="M92 318 C58 386 66 470 118 516" fill="none" stroke="url(#metal)" stroke-width="36" stroke-linecap="round"/>
+            <path d="M428 318 C462 386 454 470 402 516" fill="none" stroke="url(#metal)" stroke-width="36" stroke-linecap="round"/>
+            <rect x="238" y="492" width="44" height="34" rx="10" fill="url(#metal)"/>
+          </svg>
+        </div>
+        <div class="hero-side">
+          <p class="lede">REAP watches a Stellar position against its cost basis. Set hard caps once — threshold, maximum per run, proceeds ceiling, cooldown. Past the threshold, the agent sells and buys back inside those caps, and writes every run to a proof log.</p>
+          <div class="hero-ctas">
+            <a class="btn btn-pill" href="/try" data-route>Try an account</a>
+            <a class="btn btn-arrow" href="/verify" data-route aria-label="Verify the proof">→</a>
+          </div>
+          <p class="hero-note">Demo position is illustrative. Prices are live from CoinGecko when configured, otherwise a labelled simulated feed. Nothing here moves real funds.</p>
+        </div>
       </div>
-      <p class="hero-note">Demo position is illustrative. Prices come from a labelled simulated feed. Nothing here moves real funds.</p>
 
       <div class="stat-strip" aria-live="polite">
         <div class="stat">
@@ -65,41 +95,21 @@
           <span class="stat-sub">Counted from the proof log, not estimated</span>
         </div>
       </div>
-    </section>
-
-    <!-- HOW IT WORKS -->
-    <section id="how" class="section">
-      <p class="eyebrow">How it works</p>
-      <h2>Four steps. No improvisation.</h2>
-      <div class="steps">
-        <article class="card step">
-          <span class="step-num">1</span>
-          <h3>Set hard caps once</h3>
-          <p>You choose the drawdown threshold, the most units per run, the maximum proceeds, and a cooldown between runs. The agent cannot exceed them — caps are validated and enforced on every run.</p>
-        </article>
-        <article class="card step">
-          <span class="step-num">2</span>
-          <h3>The agent watches</h3>
-          <p>It compares the current price with your recorded cost basis and reports the drawdown. In this demo the price is a clearly labelled simulation, not a live market feed.</p>
-        </article>
-        <article class="card step">
-          <span class="step-num">3</span>
-          <h3>Sell, then buy back</h3>
-          <p>Past the threshold — and only inside the caps and cooldown — the agent sells up to the allowed size and buys the same units back, so the position survives while the loss is booked.</p>
-        </article>
-        <article class="card step">
-          <span class="step-num">4</span>
-          <h3>Every run leaves proof</h3>
-          <p>Triggers, blocked attempts, and quiet checks are all written to an append-only proof log. Real testnet runs link to Stellar Expert; simulated runs say so plainly and carry no fake hash.</p>
-        </article>
+      <div class="evidence-strip" aria-label="Recorded testnet evidence">
+        <div><strong>100 units</strong><span>harvested inside the cap</span></div>
+        <div><strong>$8.00</strong><span>loss booked, recorded run</span></div>
+        <div><strong>1,000 units</strong><span>balance restored after buy-back</span></div>
+        <div><strong>53 tests</strong><span>passing, run them yourself</span></div>
       </div>
     </section>
 
+    </div>
+    <div class="page" data-page="position" hidden>
     <!-- APP VIEW -->
     <section id="app" class="section">
       <p class="eyebrow">Live demo</p>
       <h2>Position, caps, and the trigger.</h2>
-      <p class="section-note">Everything below is read from the server API. Edit the caps, then press <strong>Check now</strong> to run an evaluation — it will be logged either way.</p>
+      <p class="section-note">Everything below is read from the server API. Caps live on the <a href="/setup" data-route>Set up</a> page — press <strong>Check now</strong> to run an evaluation inside them. It will be logged either way.</p>
 
       <div class="app-grid">
         <article class="card position-card">
@@ -128,35 +138,23 @@
             </div>
             <p class="bar-note" id="triggerNote">Waiting for state…</p>
           </div>
+          <p class="feed-reason" id="feedReason" aria-live="polite"></p>
           <div class="feed-history">
             <p class="mini-label" id="ticksLabel">Recent simulated ticks</p>
             <p class="ticks" id="recentTicks">—</p>
           </div>
-        </article>
-
-        <article class="card caps-card">
-          <div class="card-head">
-            <h3>Your hard caps</h3>
-            <span class="badge" id="policyBadge">Saved</span>
-          </div>
-          <form id="capsForm">
-            <label>Threshold drawdown (%)<input id="thresholdPct" type="number" step="0.1" min="1" max="50" required /></label>
-            <label>Max units per run<input id="maxUnitsPerRun" type="number" step="any" min="0.00001" required /></label>
-            <label>Max proceeds (XLM)<input id="maxProceedsXlm" type="number" step="any" min="0.00001" required /></label>
-            <label>Cooldown (minutes)<input id="cooldownMinutes" type="number" step="1" min="0" max="10080" required /></label>
-            <label class="checkbox"><input id="enabled" type="checkbox" /> Agent enabled</label>
-            <p class="form-error" id="capsError" role="alert" hidden></p>
-            <button class="btn" type="submit">Save caps</button>
-          </form>
           <div class="run-box">
             <button class="btn btn-ghost" id="runBtn" type="button">Check now — run an evaluation</button>
             <p class="run-result" id="runResult" aria-live="polite">No evaluation yet this session. The demo mirrors the recorded testnet run: 1,000 units, 0.20 cost basis, simulated price starting at 0.12.</p>
             <p class="mini-note">Execution mode: <strong id="executionMode">—</strong> · Network: <strong>Stellar testnet</strong></p>
           </div>
         </article>
+
       </div>
     </section>
 
+    </div>
+    <div class="page" data-page="runs" hidden>
     <!-- PROOF LOG -->
     <section id="proof" class="section">
       <p class="eyebrow">Proof log</p>
@@ -182,11 +180,43 @@
         </table>
       </div>
       <p class="empty-state" id="proofEmpty" hidden>
-        No runs yet. Press <strong>Check now</strong> in the demo above and the first
+        No runs yet. Press <strong>Check now</strong> on the Position page and the first
         evaluation will appear here — labelled simulated, with no invented hash.
       </p>
     </section>
 
+    </div>
+    <div class="page" data-page="home" hidden>
+    <!-- HOW IT WORKS -->
+    <section id="how" class="section">
+      <p class="eyebrow">How it works</p>
+      <h2>Four steps. No improvisation.</h2>
+      <div class="steps">
+        <article class="card step">
+          <span class="step-num">1</span>
+          <h3>Set hard caps once</h3>
+          <p>You choose the drawdown threshold, the most units per run, the maximum proceeds, and a cooldown between runs. The agent cannot exceed them — caps are validated and enforced on every run.</p>
+        </article>
+        <article class="card step">
+          <span class="step-num">2</span>
+          <h3>The agent watches</h3>
+          <p>It compares the current price with your recorded cost basis and reports the drawdown. The price source is always labelled on screen — live CoinGecko when configured, simulated otherwise.</p>
+        </article>
+        <article class="card step">
+          <span class="step-num">3</span>
+          <h3>Sell, then buy back</h3>
+          <p>Past the threshold — and only inside the caps and cooldown — the agent sells up to the allowed size and buys the same units back, so the position survives while the loss is booked.</p>
+        </article>
+        <article class="card step">
+          <span class="step-num">4</span>
+          <h3>Every run leaves proof</h3>
+          <p>Triggers, blocked attempts, and quiet checks are all written to an append-only proof log. Real testnet runs link to Stellar Expert; simulated runs say so plainly and carry no fake hash.</p>
+        </article>
+      </div>
+    </section>
+
+    </div>
+    <div class="page" data-page="verify" hidden>
     <!-- RECORDED EVIDENCE -->
     <section id="evidence" class="section">
       <p class="eyebrow">Recorded testnet evidence</p>
@@ -197,26 +227,104 @@
         2026-12-23 and are shown with their ledger numbers. The live proof log
         above is separate — it only ever contains runs made here.
       </p>
+      <div class="card verify-card">
+        <div class="card-head"><h3>Recompute the proof chain yourself</h3><span class="badge" id="verifyBadge">NOT RUN YET</span></div>
+        <p class="section-note">This button fetches every entry in the live proof log and recomputes each SHA-256 hash and link <strong>in your browser</strong> — the server does not grade its own homework.</p>
+        <button class="btn" type="button" id="verifyBtn">Check every run</button>
+        <p class="run-result" id="verifyResult" aria-live="polite">Not checked yet this session.</p>
+        <div id="verifyDetail"></div>
+      </div>
       <div id="evidenceList" class="evidence-list"><p class="empty-state">Loading recorded evidence…</p></div>
     </section>
 
+    </div>
+    <div class="page" data-page="home" hidden>
     <!-- LIMITS & SAFETY -->
     <section id="safety" class="section">
       <p class="eyebrow">Limits &amp; safety</p>
       <h2>What this is — and what it is not.</h2>
       <div class="safety-grid">
         <article class="card"><h3>Testnet only</h3><p>The code refuses any non-testnet Horizon host or network passphrase. No mainnet code path exists, and no real money can be moved by this demo.</p></article>
-        <article class="card"><h3>Simulated prices</h3><p>The demo price feed is a seeded random walk, labelled <strong>SIMULATED</strong> on screen and in the API. It is not market data and must never be traded on.</p></article>
+        <article class="card"><h3>Labelled prices</h3><p>With a CoinGecko key configured the feed is live and timestamped. Without one it falls back to a seeded simulation, labelled <strong>SIMULATED FEED</strong> with the reason, on screen and in the API.</p></article>
         <article class="card"><h3>Caps are hard</h3><p>Threshold, per-run units, proceeds ceiling, and cooldown are validated and enforced before any sell. A failed sell or buy-back is logged as blocked, never as a harvest.</p></article>
         <article class="card"><h3>Not tax advice</h3><p>Tax-loss harvesting rules — including wash-sale rules, holding periods, and jurisdiction-specific treatment — vary. Talk to a qualified tax professional before acting on any strategy.</p></article>
         <article class="card"><h3>Keys stay in .env</h3><p>Testnet execution requires a secret key, read only from the environment and never committed or logged. The default mode needs no key at all.</p></article>
         <article class="card"><h3>Demo position</h3><p>The on-screen position (1,000 units at 0.20 cost basis) mirrors the recorded testnet run below. It is a demo position, not a real holding, until you fund a testnet account and configure an asset.</p></article>
       </div>
     </section>
+    </div>
+    <div class="page" data-page="try" hidden>
+    <section class="section try-hero">
+      <p class="eyebrow">Try an account</p>
+      <h2>See what REAP would do.<br />No money. No keys.</h2>
+      <p class="section-note">Paste any Stellar <strong>testnet</strong> account address. REAP reads its balances from Horizon testnet — read-only — and simulates a capped harvest. <strong>SIMULATED · NOTHING SENT.</strong> No connection, no signing, no transaction.</p>
+      <form id="tryForm" class="try-form card">
+        <label>Stellar testnet account address
+          <input id="tryAddress" type="text" spellcheck="false" autocomplete="off" placeholder="G…" required />
+        </label>
+        <div class="try-grid">
+          <label>Your cost basis per unit (not on-chain — you supply it)
+            <input id="tryCost" type="number" step="any" min="0.00001" value="0.20" required />
+          </label>
+          <label>Current price per unit (blank = feed price)
+            <input id="tryPrice" type="number" step="any" min="0.00001" placeholder="Feed price" />
+          </label>
+          <label>Asset code (blank = largest holding)
+            <input id="tryAsset" type="text" spellcheck="false" placeholder="e.g. XLM" />
+          </label>
+        </div>
+        <p class="mini-note">Honest limit: cost basis is not stored on-chain, so REAP cannot read what you paid. The simulation uses the cost you enter above — change it and the answer changes. Caps come from your <a href="/setup" data-route>Set up</a> page.</p>
+        <p class="form-error" id="tryError" role="alert" hidden></p>
+        <button class="btn" type="submit" id="tryBtn">Simulate a harvest</button>
+        <p class="mini-note">Sample account (the recorded-run agent):
+          <button type="button" class="linklike" id="trySample">GAHNMG7Q3UWP4QZGDSGN5W6DDVTDOJOPYCDXRXYYRZOBWL7MIC4C4WKI</button>
+        </p>
+      </form>
+      <div class="try-results">
+        <article class="card recorded-card">
+          <div class="card-head"><h3>A real recorded run, for comparison</h3><span class="badge">TESTNET · RECORDED</span></div>
+          <p>On Stellar testnet the agent harvested <strong>100 units</strong> inside the cap, booked a <strong>$8.00 loss</strong>, and bought back so the balance returned to <strong>1,000 units</strong>.</p>
+          <dl class="kv">
+            <div><dt>Sell</dt><dd><a class="hash" href="https://stellar.expert/explorer/testnet/tx/e7d1ca2b975e65827cdcc372994834998f6c955390f680383db526118e8b76b8" target="_blank" rel="noopener">e7d1ca2b…b76b8</a></dd></div>
+            <div><dt>Buy-back</dt><dd><a class="hash" href="https://stellar.expert/explorer/testnet/tx/a99003fb978787fc501cd841ae0b13608d1dc3f91251dfba1716bcf7c05db077" target="_blank" rel="noopener">a99003fb…b077</a></dd></div>
+            <div><dt>Agent account</dt><dd><a class="hash" href="https://stellar.expert/explorer/testnet/account/GAHNMG7Q3UWP4QZGDSGN5W6DDVTDOJOPYCDXRXYYRZOBWL7MIC4C4WKI" target="_blank" rel="noopener">GAHNMG7Q…4WKI</a></dd></div>
+          </dl>
+        </article>
+        <article class="card" id="tryResultCard" hidden>
+          <div class="card-head"><h3>Simulation result</h3><span class="badge badge-sim">SIMULATED · NOTHING SENT</span></div>
+          <div id="tryResult"></div>
+        </article>
+      </div>
+    </section>
+    </div>
+    <div class="page" data-page="setup" hidden>
+    <section class="section">
+      <p class="eyebrow">Set up</p>
+      <h2>Your rules. The agent stays inside them.</h2>
+      <p class="section-note">Set the hard caps once. Every evaluation — on the Position page and in Try an account simulations — is checked against these numbers before anything else happens.</p>
+      <div class="app-grid"><div></div>
+        <article class="card caps-card">
+          <div class="card-head">
+            <h3>Your hard caps</h3>
+            <span class="badge" id="policyBadge">Saved</span>
+          </div>
+          <form id="capsForm">
+            <label>Threshold drawdown (%)<input id="thresholdPct" type="number" step="0.1" min="1" max="50" required /></label>
+            <label>Max units per run<input id="maxUnitsPerRun" type="number" step="any" min="0.00001" required /></label>
+            <label>Max proceeds (XLM)<input id="maxProceedsXlm" type="number" step="any" min="0.00001" required /></label>
+            <label>Cooldown (minutes)<input id="cooldownMinutes" type="number" step="1" min="0" max="10080" required /></label>
+            <label class="checkbox"><input id="enabled" type="checkbox" /> Agent enabled</label>
+            <p class="form-error" id="capsError" role="alert" hidden></p>
+            <button class="btn" type="submit">Save caps</button>
+          </form>
+        </article>
+      </div>
+    </section>
+    </div>
   </main>
 
   <footer>
-    <p><strong>REAP</strong> — Book the loss. Keep the asset. · Stellar testnet · Simulated price feed · Not tax advice.</p>
+    <p><strong>REAP</strong> — Book the loss. Keep the asset. · Stellar testnet · Live or labelled simulated feed · Not tax advice.</p>
     <p class="footer-note">Built for Stellar Hacks: Full Orbit. Source code is the evidence: every number on this page comes from the live API or the proof log.</p>
   </footer>
 

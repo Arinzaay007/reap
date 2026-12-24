@@ -2,11 +2,10 @@
   "name": "reap",
   "version": "0.1.0",
   "private": true,
-  "description": "REAP — tax-loss harvesting agent on Stellar testnet. Book the loss. Keep the asset.",
+  "description": "REAP \u2014 tax-loss harvesting agent on Stellar testnet. Book the loss. Keep the asset.",
   "type": "module",
-  "main": "src/server.js",
   "engines": {
-    "node": "22.x"
+    "node": "24.x"
   },
   "scripts": {
     "start": "node src/server.js",
