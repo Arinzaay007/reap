@@ -98,3 +98,28 @@ test('/api/soroban falls back instead of 500-ing when the RPC is unusable', asyn
   assert.equal(body.available, false);
   assert.equal(body.source, 'off-chain-fallback');
 });
+
+test('fetchContractCaps builds a Contract.call op and reads simulation retval (SDK 17 shape)', async () => {
+  const { fetchContractCaps } = await import('../src/soroban.js');
+  const owner = Keypair.random().publicKey();
+  const agent = Keypair.random().publicKey();
+  const retval = nativeToScVal({
+    owner, agent, enabled: true, threshold_bps: 1500,
+    max_units: 1000000000, max_proceeds: 500000000, cooldown_secs: 3600,
+  }, { type: 'struct' });
+  let seenTx = null;
+  const rpcServer = {
+    async simulateTransaction(tx) {
+      seenTx = tx;
+      return { result: { retval, auth: [] } };
+    },
+  };
+  const caps = await fetchContractCaps({
+    contractId: 'CD7FTTVSFM33CXET44NG23TPJOHDQ7A7YDACUCQA7UDC2UFRREDOMUPM',
+    rpcServer,
+  });
+  assert.equal(caps.thresholdBps, 1500);
+  assert.equal(caps.maxUnitsStroops, '1000000000');
+  assert.equal(seenTx.operations.length, 1);
+  assert.equal(seenTx.operations[0].type, 'invokeHostFunction');
+});

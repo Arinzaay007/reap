@@ -6,7 +6,7 @@
 // judge can compare the two. If the contract can't be read, the server
 // falls back to off-chain caps and says so; it never throws here.
 
-import { Account, Keypair, Networks, Operation, TransactionBuilder, rpc, scValToNative } from '@stellar/stellar-sdk';
+import { Account, Contract, Keypair, Networks, TransactionBuilder, rpc, scValToNative } from '@stellar/stellar-sdk';
 
 export const DEFAULT_SOROBAN_RPC_URL = 'https://soroban-testnet.stellar.org';
 
@@ -53,18 +53,18 @@ export function parseCapsScVal(scVal) {
  * submitted) `get_caps` invocation. Throws on any failure; callers
  * should catch and fall back to off-chain caps.
  */
-export async function fetchContractCaps({ contractId, rpcUrl = DEFAULT_SOROBAN_RPC_URL, sourcePublicKey }) {
+export async function fetchContractCaps({ contractId, rpcUrl = DEFAULT_SOROBAN_RPC_URL, sourcePublicKey, rpcServer }) {
   assertTestnetRpcUrl(rpcUrl);
   if (!contractId) throw new Error('Missing REAP_SOROBAN_CONTRACT_ID.');
-  const server = new rpc.Server(rpcUrl);
+  const server = rpcServer || new rpc.Server(rpcUrl);
   const source = new Account(sourcePublicKey || Keypair.random().publicKey(), '0');
   const tx = new TransactionBuilder(source, { networkPassphrase: Networks.TESTNET, fee: '100' })
-    .addOperation(Operation.invokeContract({ contract: contractId, func: 'get_caps', args: [] }))
+    .addOperation(new Contract(contractId).call('get_caps'))
     .setTimeout(30)
     .build();
   const simulation = await server.simulateTransaction(tx);
   if (simulation.error) throw new Error(`Soroban simulation failed: ${simulation.error}`);
-  const scVal = simulation.result?.result ?? simulation.result;
+  const scVal = simulation.result?.retval ?? simulation.result?.result ?? simulation.result;
   if (!scVal) throw new Error('Soroban simulation returned no result.');
   return parseCapsScVal(scVal);
 }
