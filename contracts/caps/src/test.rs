@@ -1,7 +1,7 @@
 use super::*;
 use soroban_sdk::{
-    testutils::{Address as _, Events, Ledger, MockAuth},
-    vec, Env, IntoVal, Symbol,
+    testutils::{Address as _, Events, Ledger, MockAuth, MockAuthInvoke},
+    vec, Env, IntoVal,
 };
 
 // The defaults below mirror src/policy.js: 15% threshold, 100 units,
@@ -40,8 +40,7 @@ fn happy_path_authorizes_and_records_the_harvest() {
     assert!(client.authorize_harvest(&MAX_UNITS, &MAX_PROCEEDS, &THRESHOLD_BPS));
     assert_eq!(client.last_harvest(), Some(0));
     // One harvest event, with the run's numbers in it.
-    let events: &Events = &env.events();
-    assert_eq!(events.all().len(), 1);
+    assert_eq!(env.events().all().len(), 1);
 }
 
 #[test]
@@ -81,14 +80,13 @@ fn cooldown_blocks_a_second_harvest_until_it_elapses() {
     let (client, _, _) = setup(&env);
     assert!(client.authorize_harvest(&MAX_UNITS, &MAX_PROCEEDS, &THRESHOLD_BPS));
 
-    let ledger: &Ledger = &env.ledger();
-    ledger.set_timestamp(COOLDOWN_SECS - 1);
+    env.ledger().set_timestamp(COOLDOWN_SECS - 1);
     assert_eq!(
         client.try_authorize_harvest(&MAX_UNITS, &MAX_PROCEEDS, &THRESHOLD_BPS),
         Err(Ok(Error::CooldownActive))
     );
 
-    ledger.set_timestamp(COOLDOWN_SECS);
+    env.ledger().set_timestamp(COOLDOWN_SECS);
     assert!(client.authorize_harvest(&MAX_UNITS, &MAX_PROCEEDS, &THRESHOLD_BPS));
     assert_eq!(client.last_harvest(), Some(COOLDOWN_SECS));
 }
@@ -161,18 +159,23 @@ fn non_owner_cannot_call_set_caps() {
     let owner = Address::generate(&env);
     let agent = Address::generate(&env);
     env.set_auths(&[MockAuth {
-        address: owner.clone(),
-        function: Symbol::new(&env, "init"),
-        args: vec![
-            &env,
-            owner.clone(),
-            agent.clone(),
-            THRESHOLD_BPS,
-            MAX_UNITS,
-            MAX_PROCEEDS,
-            COOLDOWN_SECS,
-        ],
-    }]);
+        address: &owner,
+        invoke: &MockAuthInvoke {
+            contract: &contract_id,
+            fn_name: "init",
+            args: vec![
+                &env,
+                owner.clone(),
+                agent.clone(),
+                THRESHOLD_BPS,
+                MAX_UNITS,
+                MAX_PROCEEDS,
+                COOLDOWN_SECS,
+            ],
+            sub_invokes: &[],
+        },
+    }
+    .into()]);
     client.init(&owner, &agent, &THRESHOLD_BPS, &MAX_UNITS, &MAX_PROCEEDS, &COOLDOWN_SECS);
 
     env.set_auths(&[]);
