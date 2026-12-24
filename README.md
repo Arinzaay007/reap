@@ -192,7 +192,7 @@ are basis points (15% = 1500 bps).
 ```bash
 cd contracts/caps
 cargo test            # unit tests: happy path + every rejection
-cargo build --release --target wasm32-unknown-unknown
+stellar contract build   # wasm32v1-none release build
 ```
 
 ### Deploy to testnet
@@ -205,7 +205,7 @@ stellar network add --global-friendbot testnet \
 stellar keys generate --network testnet deployer   # testnet key only
 stellar contract deploy \
   --source deployer --network testnet \
-  --wasm target/wasm32-unknown-unknown/release/reap_caps.wasm
+  --wasm target/wasm32v1-none/release/reap_caps.wasm
 
 stellar contract invoke --id <CONTRACT_ID> --source deployer --network testnet \
   -- init --owner <OWNER_G...> --agent <AGENT_G...> \
@@ -219,6 +219,27 @@ landed where you expect:
 ```bash
 stellar contract invoke --id <CONTRACT_ID> --source deployer --network testnet -- get_caps
 ```
+
+### Deployed on testnet
+
+The caps contract is live on Stellar testnet:
+
+- Contract: [`CD7FTTVSFM33CXET44NG23TPJOHDQ7A7YDACUCQA7UDC2UFRREDOMUPM`](https://stellar.expert/explorer/testnet/contract/CD7FTTVSFM33CXET44NG23TPJOHDQ7A7YDACUCQA7UDC2UFRREDOMUPM)
+- Owner: `GCSVMGLB3FUAGNKKC44LUKPGUWUOS74YD5VFFHVTV2T334FE36O5EASY`
+- Agent: `GAHNMG7Q3UWP4QZGDSGN5W6DDVTDOJOPYCDXRXYYRZOBWL7MIC4C4WKI`
+- Caps on chain, read back with `get_caps`: threshold 1500 bps (15%),
+  max 1,000,000,000 stroops (100 units), max proceeds 500,000,000
+  stroops (50 XLM), cooldown 3600s, enabled.
+- Transactions: [upload](https://stellar.expert/explorer/testnet/tx/8c4760bf530743372d6062e85c200dc7650a536fd8242345447bab5c196d7fbf),
+  [create](https://stellar.expert/explorer/testnet/tx/22929b862a5b332ae56c8d775389425391451d5c69a9f2925c2d15abb3569bf9),
+  [init](https://stellar.expert/explorer/testnet/tx/7c55907899a3514fe26641c9dc6f597b628c49baef77563f0d5dd7e2d66529fb).
+- Checked by simulation against the live contract: an in-cap
+  `authorize_harvest` (100 units) passes and asks for the agent's
+  signature; an over-cap call (101 units) is refused with contract
+  error #5 (`ExceedsMaxUnits`).
+
+Point the server at it with `REAP_SOROBAN_CONTRACT_ID=CD7FTTVSFM33CXET44NG23TPJOHDQ7A7YDACUCQA7UDC2UFRREDOMUPM`
+and `GET /api/soroban` reads the caps from chain.
 
 ### Honest note on what this does and doesn't do
 

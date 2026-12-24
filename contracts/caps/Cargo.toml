@@ -11,13 +11,14 @@ doctest = false
 
 [dependencies]
 soroban-sdk = "22"
-# Resolution pin only (the contract does not call it directly):
-# soroban-env-host pulls ed25519-dalek in as a transitive dependency,
-# and this keeps a fresh `cargo test` resolving to 2.2.0.
-ed25519-dalek = "=2.2.0"
 
 [dev-dependencies]
 soroban-sdk = { version = "22", features = ["testutils"] }
+# Resolution pin only (the contract does not call it directly):
+# soroban-env-host pulls ed25519-dalek in as a transitive dependency,
+# and this keeps a fresh `cargo test` resolving to 2.2.0. Dev-only so
+# the wasm contract build does not try to compile it for wasm32v1-none.
+ed25519-dalek = "=2.2.0"
 
 [profile.release]
 opt-level = "z"

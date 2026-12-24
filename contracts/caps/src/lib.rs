@@ -13,6 +13,8 @@
 //! Testnet only. There is no mainnet configuration anywhere in here —
 //! deploy it with `stellar contract deploy --network testnet`.
 
+#![no_std]
+
 use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, Env, Symbol};
 
 /// The owner's caps, as stored on chain. `owner` and `agent` never change
