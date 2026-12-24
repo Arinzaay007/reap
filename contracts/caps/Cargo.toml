@@ -1,0 +1,20 @@
+[package]
+name = "reap-caps"
+version = "0.1.0"
+edition = "2021"
+description = "Soroban capped-permission contract for the REAP tax-loss harvesting agent (Stellar testnet only)"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "22"
+
+[dev-dependencies]
+soroban-sdk = { version = "22", features = ["testutils"] }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
