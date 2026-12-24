@@ -1,0 +1,24 @@
+[package]
+name = "reap-caps"
+version = "0.1.0"
+edition = "2021"
+description = "Soroban capped-permission contract for the REAP tax-loss harvesting agent (Stellar testnet only)"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "22"
+# Resolution pin only (the contract does not call it directly):
+# soroban-env-host pulls ed25519-dalek in as a transitive dependency,
+# and this keeps a fresh `cargo test` resolving to 2.2.0.
+ed25519-dalek = "=2.2.0"
+
+[dev-dependencies]
+soroban-sdk = { version = "22", features = ["testutils"] }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
