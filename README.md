@@ -28,9 +28,10 @@ proof log.
    <http://localhost:3000/api/proof>. Full steps under
    [Check it yourself](#check-it-yourself-no-keys-needed).
 
-There is no hosted demo URL yet — that is still pending, so for now the
-local run above is the way in. Nothing in the default mode touches the
-chain, and no keys or configuration are needed.
+Hosted demo (simulated mode, submits nothing):
+https://reap-iota.vercel.app — or run it locally as above. Nothing in
+the default mode touches the chain, and no keys or configuration are
+needed.
 
 ## Proof: one recorded testnet run
 
