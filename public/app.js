@@ -23,6 +23,7 @@ function renderState(state) {
   $('feedBar').innerHTML = live
     ? `<strong>Live price feed (CoinGecko)</strong> · updated ${esc(state.feed.updatedAt || '')}`
     : '<strong>Simulated price feed</strong> · not market data';
+  $('feedReason').textContent = live ? `Live CoinGecko price · updated ${state.feed.updatedAt || '—'}` : `Simulated feed${state.feed.fallbackReason ? ` · fallback: ${state.feed.fallbackReason}` : ''} · not market data`;
   $('heroPriceLabel').textContent = live ? `Live price (${unit} / unit)` : 'Simulated price (XLM / unit)';
   $('heroPriceSub').textContent = live ? `CoinGecko · ${state.feed.updatedAt || ''}` : 'Simulated feed';
   $('currentPriceLabel').textContent = live ? `Current price (live, CoinGecko)` : 'Current price (simulated)';
