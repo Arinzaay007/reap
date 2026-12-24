@@ -23,6 +23,7 @@ function renderState(state) {
   $('feedBar').innerHTML = live
     ? `<strong>Live price feed (CoinGecko)</strong> · updated ${esc(state.feed.updatedAt || '')}`
     : '<strong>Simulated price feed</strong> · not market data';
+  $('feedReason').textContent = live ? `Live CoinGecko price · updated ${state.feed.updatedAt || '—'}` : `Simulated feed${state.feed.fallbackReason ? ` · fallback: ${state.feed.fallbackReason}` : ''} · not market data`;
   $('heroPriceLabel').textContent = live ? `Live price (${unit} / unit)` : 'Simulated price (XLM / unit)';
   $('heroPriceSub').textContent = live ? `CoinGecko · ${state.feed.updatedAt || ''}` : 'Simulated feed';
   $('currentPriceLabel').textContent = live ? `Current price (live, CoinGecko)` : 'Current price (simulated)';
@@ -167,7 +168,7 @@ $('runBtn').addEventListener('click', async () => {
     const body = await api('/api/run', { method: 'POST', body: JSON.stringify({ tick: true }) });
     const r = body.run;
     $('runResult').textContent = r.type === 'harvest'
-      ? `Harvest #${r.id} (${r.status}): sold ${fmt(r.sell.units)} units for ${fmt(r.sell.proceedsXlm)} XLM, bought back ${fmt(r.buyBack.units)} units. Booked loss ${fmt(r.bookedLossXlm)} XLM. ${r.simulated ? 'Simulated — no on-chain hash.' : 'Hashes in the proof log below.'}`
+      ? `Harvest #${r.id} (${r.status}): sold ${fmt(r.sell.units)} units for ${fmt(r.sell.proceedsXlm)} XLM, bought back ${fmt(r.buyBack.units)} units. Booked loss ${fmt(r.bookedLossXlm)} XLM. ${r.simulated ? 'Simulated — no on-chain hash.' : 'Hashes on the Every run page.'}`
       : `Evaluation #${r.id} (${r.status}): ${r.reason}`;
     await refresh();
   } catch (err) {
@@ -183,3 +184,127 @@ setInterval(async () => {
   try { await api('/api/price/tick', { method: 'POST', body: '{}' }); await refresh(); }
   catch { /* keep last rendered state; next cycle retries */ }
 }, 5000);
+
+
+// --- Multi-page routing: each nav click is its own page/view. ---
+const ROUTES = { '/': 'home', '/position': 'position', '/runs': 'runs', '/try': 'try', '/verify': 'verify', '/setup': 'setup' };
+const TITLES = { home: 'REAP — Book the loss. Keep the asset.', position: 'Position · REAP', runs: 'Every run · REAP', try: 'Try an account · REAP', verify: 'Verify · REAP', setup: 'Set up · REAP' };
+function showPage(path) {
+  const page = ROUTES[path] || 'home';
+  document.querySelectorAll('.page').forEach((el) => { el.hidden = el.dataset.page !== page; });
+  document.querySelectorAll('[data-page-link]').forEach((a) => {
+    const active = a.dataset.pageLink === page;
+    a.classList.toggle('nav-active', active);
+    if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  document.title = TITLES[page];
+  window.scrollTo(0, 0);
+}
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('a[data-route]');
+  if (!link) return;
+  const url = new URL(link.href);
+  if (url.origin !== location.origin || !(url.pathname in ROUTES)) return;
+  event.preventDefault();
+  history.pushState({}, '', url.pathname);
+  showPage(url.pathname);
+});
+window.addEventListener('popstate', () => showPage(location.pathname));
+showPage(location.pathname);
+
+// --- Try an account ---
+$('trySample').addEventListener('click', () => {
+  $('tryAddress').value = 'GAHNMG7Q3UWP4QZGDSGN5W6DDVTDOJOPYCDXRXYYRZOBWL7MIC4C4WKI';
+  $('tryForm').requestSubmit();
+});
+$('tryForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('tryError').hidden = true;
+  $('tryBtn').disabled = true;
+  $('tryBtn').textContent = 'Reading testnet account…';
+  try {
+    const body = await api('/api/try-account', {
+      method: 'POST',
+      body: JSON.stringify({
+        address: $('tryAddress').value.trim(),
+        costBasisPerUnit: $('tryCost').value,
+        currentPrice: $('tryPrice').value || undefined,
+        assetCode: $('tryAsset').value.trim() || undefined,
+      }),
+    });
+    const balances = body.balances.map((b) => `<div><dt>${esc(b.assetCode)}${b.assetIssuer ? ` <span class="muted">(${esc(b.assetIssuer.slice(0, 6))}…)</span>` : ''}</dt><dd>${fmt(b.balance, 7)}</dd></div>`).join('');
+    const harvest = body.harvest ? `
+      <dl class="kv">
+        <div><dt>Would sell, then buy back</dt><dd>${fmt(body.harvest.sellUnits, 7)} ${esc(body.asset.code)}</dd></div>
+        <div><dt>Proceeds (capped)</dt><dd>${fmt(body.harvest.proceeds, 4)}</dd></div>
+        <div><dt>Loss that would be booked</dt><dd class="loss">${fmt(body.harvest.bookedLoss, 4)}</dd></div>
+        <div><dt>Units kept after buy-back</dt><dd>${fmt(body.harvest.unitsKeptAfterBuyBack, 7)} ${esc(body.asset.code)}</dd></div>
+        <div><dt>Sized by</dt><dd>${esc(body.harvest.cappedBy)}</dd></div>
+      </dl>` : '<p class="section-note">No harvest would run under the current caps and inputs.</p>';
+    $('tryResult').innerHTML = `
+      <p class="run-result"><strong>${body.wouldHarvest ? 'REAP would harvest.' : 'REAP would not harvest.'}</strong> ${esc(body.reason || '')}</p>
+      <dl class="kv">
+        <div><dt>Account</dt><dd class="hash">${esc(body.address)}</dd></div>
+        <div><dt>Asset simulated</dt><dd>${body.asset ? `${esc(body.asset.code)} · ${fmt(body.asset.unitsHeld, 7)} units` : '—'}</dd></div>
+        <div><dt>Drawdown vs your cost</dt><dd>${body.drawdownPct != null ? fmt(body.drawdownPct) + '%' : '—'} (threshold ${fmt(body.caps.thresholdPct, 1)}%)</dd></div>
+        <div><dt>Cost basis used</dt><dd>${fmt(body.costBasisPerUnit, 4)} · ${esc(body.costSource)}</dd></div>
+        <div><dt>Current price used</dt><dd>${fmt(body.currentPrice, 4)}</dd></div>
+        <div><dt>Caps</dt><dd>max ${fmt(body.caps.maxUnitsPerRun)} units · max ${fmt(body.caps.maxProceedsXlm)} proceeds · ${fmt(body.caps.cooldownMinutes, 0)} min cooldown</dd></div>
+      </dl>
+      ${harvest}
+      <h3 class="mini-label" style="margin-top:1.2rem">Balances read from Horizon testnet</h3>
+      <dl class="kv">${balances || '<div><dt>Balances</dt><dd>none</dd></div>'}</dl>
+      <p class="mini-note">${esc(body.costBasisNote)} Simulated only — nothing was sent, signed, or submitted.</p>`;
+    $('tryResultCard').hidden = false;
+    $('tryResultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch (err) {
+    const el = $('tryError');
+    el.textContent = err.message;
+    el.hidden = false;
+  } finally {
+    $('tryBtn').disabled = false;
+    $('tryBtn').textContent = 'Simulate a harvest';
+  }
+});
+
+// --- Verify: recompute the hash chain in the browser ---
+function canonicalJson(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(',')}}`;
+}
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+$('verifyBtn').addEventListener('click', async () => {
+  $('verifyBtn').disabled = true;
+  $('verifyResult').textContent = 'Fetching every run and recomputing hashes in your browser…';
+  try {
+    const data = await api('/api/proof');
+    let prevHash = 'GENESIS';
+    let bad = -1;
+    for (let i = 0; i < data.entries.length; i++) {
+      const entry = data.entries[i];
+      const { logHash, sellExpertUrl, buyBackExpertUrl, ...rest } = entry;
+      const expected = await sha256Hex(canonicalJson({ ...rest, prevHash }));
+      if (entry.prevHash !== prevHash || logHash !== expected) { bad = i; break; }
+      prevHash = logHash;
+    }
+    const ok = bad === -1;
+    $('verifyBadge').textContent = data.count === 0 ? 'EMPTY LOG' : ok ? 'CHAIN VERIFIED IN BROWSER' : 'CHAIN BROKEN';
+    $('verifyBadge').className = ok ? 'badge' : 'badge badge-sim';
+    $('verifyResult').textContent = data.count === 0
+      ? 'The live proof log is empty on this deployment, so there is nothing to recompute yet. Press Check now on the Position page, then verify again. The recorded testnet run below is separate evidence.'
+      : ok
+        ? `Verified: ${data.count} run(s), every hash and link recomputed in your browser and matching. Server reported verified: ${data.verified ? 'yes' : 'no'}.`
+        : `Verification failed at entry ${bad + 1}. Do not trust this log.`;
+    $('verifyDetail').innerHTML = data.entries.length
+      ? `<dl class="kv">${data.entries.map((r) => `<div><dt>${esc(r.id)} · ${esc(r.type)}/${esc(r.status)}</dt><dd class="hash">log ${esc((r.logHash || '').slice(0, 16))}…${r.stellarSellHash ? ` · <a href="${esc(r.sellExpertUrl)}" target="_blank" rel="noopener">sell on Stellar Expert</a>` : ' · simulated, no chain hash'}</dd></div>`).join('')}</dl>`
+      : '';
+  } catch (err) {
+    $('verifyResult').textContent = `Verification could not run: ${err.message}`;
+  } finally {
+    $('verifyBtn').disabled = false;
+  }
+});
