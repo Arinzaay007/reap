@@ -1,5 +1,6 @@
-// Recorded testnet run, 22 Dec 2026. Hashes checked on Stellar Expert
-// 2026-12-23 (sell ledger 6391374, buy-back ledger 6391375).
+// Recorded testnet runs. Run 1: 22 Dec 2026, hashes checked on Stellar
+// Expert 2026-12-23. Run 2: 24 Dec 2026, fresh issuer/agent/market
+// accounts (first agent secret unavailable), verified on Horizon testnet.
 // Kept separate from the live proof log; the UI labels it as recorded.
 export const RECORDED_RUNS = [
   {
@@ -22,5 +23,26 @@ export const RECORDED_RUNS = [
     sellUrl: "https://stellar.expert/explorer/testnet/tx/e7d1ca2b975e65827cdcc372994834998f6c955390f680383db526118e8b76b8",
     buyUrl: "https://stellar.expert/explorer/testnet/tx/a99003fb978787fc501cd841ae0b13608d1dc3f91251dfba1716bcf7c05db077",
     agent: "GAHNMG7Q3UWP4QZGDSGN5W6DDVTDOJOPYCDXRXYYRZOBWL7MIC4C4WKI",
+  },
+  {
+    at: "2026-12-24T13:50:15.061Z",
+    network: "Stellar testnet",
+    priceFeed: "simulated",
+    simulated: false,
+    recorded: true,
+    quantity: 1000,
+    costBasisUsd: 0.2,
+    currentPriceUsd: 0.12,
+    drawdownPct: 40,
+    harvestQuantity: 100,
+    bookedLossUsd: 8,
+    sellTx: "895ca32a94c7cf25a59ce324c6e0ff082ee5b9c839ca18481bf17019da5b1f45",
+    sellLedger: 6419310,
+    buyTx: "f5341723609d48b97c6f5d3ab617076a64ac56656359fcd4776e5501b5508ba5",
+    buyLedger: 6419311,
+    verifiedOnStellarExpert: "2026-12-24",
+    sellUrl: "https://stellar.expert/explorer/testnet/tx/895ca32a94c7cf25a59ce324c6e0ff082ee5b9c839ca18481bf17019da5b1f45",
+    buyUrl: "https://stellar.expert/explorer/testnet/tx/f5341723609d48b97c6f5d3ab617076a64ac56656359fcd4776e5501b5508ba5",
+    agent: "GAJLTV35W5K6LXHN4NSGFHZ2KBYLPVB3IUTZYDNY6MJIVDNRPAVZZDL2",
   },
 ];

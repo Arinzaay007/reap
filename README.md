@@ -44,10 +44,9 @@ you because it is not stored on-chain; **Verify** (`/verify`) recomputes
 the proof-log hash chain in your browser; **Set up** (`/setup`) the hard
 caps every page obeys.
 
-## Proof: one recorded testnet run
+## Proof: two recorded testnet runs
 
-This run really happened on Stellar testnet and both transactions are
-linked above. The price that triggered it was simulated and the asset is a
+These runs really happened on Stellar testnet. Run 1 is linked above; run 2 is below. The price that triggered it was simulated and the asset is a
 demo asset with no market — that part is labelled, not hidden.
 
 | | |
@@ -61,6 +60,27 @@ demo asset with no market — that part is labelled, not hidden.
 | Sell | 100 units @ 0.09 XLM, ledger 6391374, successful |
 | Buy-back | 100 units for 10.1 XLM, ledger 6391375, successful |
 | Agent | `GAHNMG7Q3UWP4QZGDSGN5W6DDVTDOJOPYCDXRXYYRZOBWL7MIC4C4WKI` |
+
+### Second recorded run — 24 Dec 2026
+
+A fresh issuer/agent/market setup (the first agent's secret was not
+available, so run 2 uses new Friendbot-funded testnet accounts and a new
+demo asset issuer) repeated the same capped harvest: 1,000 units at $0.20
+cost, $0.12 simulated price, 100 units harvested, $8.00 loss booked,
+balance restored to 1,000 units (verified on Horizon testnet).
+
+| | |
+| --- | --- |
+| Sell | 100 units @ 0.09 XLM (9 XLM proceeds), ledger 6419310, successful — https://stellar.expert/explorer/testnet/tx/895ca32a94c7cf25a59ce324c6e0ff082ee5b9c839ca18481bf17019da5b1f45 |
+| Buy-back | 100 units for 10.1 XLM, ledger 6419311, successful — https://stellar.expert/explorer/testnet/tx/f5341723609d48b97c6f5d3ab617076a64ac56656359fcd4776e5501b5508ba5 |
+| Agent | `GAJLTV35W5K6LXHN4NSGFHZ2KBYLPVB3IUTZYDNY6MJIVDNRPAVZZDL2` |
+| Balances | Before REAP 1,000 / XLM 9,999.9999900 → after REAP 1,000 / XLM 9,999.7999700 |
+
+Honest boundary: the deployed caps contract authorizes the run-1 agent
+(`GAHNMG7Q…4WKI`), not this fresh run-2 agent, so `authorize_harvest` was
+not called for run 2 — its caps were enforced by `src/policy.js`, same
+numbers. The contract gate and this harvest are separate pieces of proof
+until the owner re-points the contract agent.
 
 The demo position in the app uses these same numbers, so what you see on
 screen and what the explorer shows are one story, not two.
