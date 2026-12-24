@@ -33,9 +33,25 @@ test('parseCapsScVal maps a get_caps struct into plain values', () => {
   assert.equal(caps.agent, agent);
   assert.equal(caps.enabled, true);
   assert.equal(caps.thresholdBps, 1500);
-  assert.equal(caps.maxUnitsStroops, 1000000000n);
-  assert.equal(caps.maxProceedsStroops, 500000000n);
+  assert.equal(caps.maxUnitsStroops, '1000000000');
+  assert.equal(caps.maxProceedsStroops, '500000000');
   assert.equal(caps.cooldownSecs, 3600);
+});
+
+test('parsed caps survive JSON serialization (the /api/soroban response path)', () => {
+  const owner = Keypair.random().publicKey();
+  const agent = Keypair.random().publicKey();
+  const scVal = nativeToScVal({
+    owner, agent, enabled: true, threshold_bps: 1500,
+    max_units: 1000000000, max_proceeds: 500000000, cooldown_secs: 3600,
+  }, { type: 'struct' });
+  // JSON.stringify throws on BigInt values; the API must never 500 on a
+  // successful contract read, so stroops travel as strings.
+  const roundTripped = JSON.parse(JSON.stringify(parseCapsScVal(scVal)));
+  assert.deepEqual(roundTripped, {
+    owner, agent, enabled: true, thresholdBps: 1500,
+    maxUnitsStroops: '1000000000', maxProceedsStroops: '500000000', cooldownSecs: 3600,
+  });
 });
 
 test('readContractCaps reports off-chain when unconfigured', async () => {

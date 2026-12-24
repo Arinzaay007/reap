@@ -59,7 +59,7 @@ screen and what the explorer shows are one story, not two.
 git clone https://github.com/Arinzaay007/reap.git
 cd reap
 npm ci
-npm test        # 48 tests, node:test, no extra dependencies
+npm test        # 56 tests, node:test, no extra dependencies
 npm start       # then open http://localhost:3000
 ```
 

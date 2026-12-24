@@ -13,9 +13,7 @@
 //! Testnet only. There is no mainnet configuration anywhere in here —
 //! deploy it with `stellar contract deploy --network testnet`.
 
-use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, symbol, Address, Env, Symbol,
-};
+use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, Env, Symbol};
 
 /// The owner's caps, as stored on chain. `owner` and `agent` never change
 /// after `init`; everything else can be updated with `set_caps`.
@@ -196,7 +194,7 @@ impl ReapCaps {
         }
 
         env.storage().instance().set(&DataKey::LastHarvest, &now);
-        let topic: (Symbol,) = (symbol!("harvest"),);
+        let topic: (Symbol,) = (Symbol::new(&env, "harvest"),);
         env.events().publish(topic, (units, proceeds, drawdown_bps, now));
         Ok(true)
     }

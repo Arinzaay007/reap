@@ -27,7 +27,9 @@ export function sorobanConfig(env = process.env) {
   };
 }
 
-/** Turn a `get_caps` return value (ScVal struct) into a plain object. */
+/** Turn a `get_caps` return value (ScVal struct) into a plain object.
+ * Stroops are decimal strings, not BigInts: this object ends up in JSON
+ * API responses, and JSON.stringify throws on BigInt values. */
 export function parseCapsScVal(scVal) {
   const raw = scValToNative(scVal);
   if (!raw || typeof raw !== 'object') throw new Error('get_caps did not return a struct.');
@@ -36,8 +38,8 @@ export function parseCapsScVal(scVal) {
     agent: String(raw.agent),
     enabled: Boolean(raw.enabled),
     thresholdBps: Number(raw.threshold_bps),
-    maxUnitsStroops: BigInt(raw.max_units),
-    maxProceedsStroops: BigInt(raw.max_proceeds),
+    maxUnitsStroops: String(BigInt(raw.max_units)),
+    maxProceedsStroops: String(BigInt(raw.max_proceeds)),
     cooldownSecs: Number(raw.cooldown_secs),
   };
   if (!Number.isFinite(caps.thresholdBps) || !Number.isFinite(caps.cooldownSecs)) {

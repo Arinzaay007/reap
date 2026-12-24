@@ -1,8 +1,7 @@
 use super::*;
 use soroban_sdk::{
-    symbol,
-    testutils::{Address as _, MockAuth},
-    Env, IntoVal,
+    testutils::{Address as _, Events, Ledger, MockAuth},
+    vec, Env, IntoVal, Symbol,
 };
 
 // The defaults below mirror src/policy.js: 15% threshold, 100 units,
@@ -27,7 +26,7 @@ fn happy_path_authorizes_and_records_the_harvest() {
     let env = Env::default();
     let (client, owner, agent) = setup(&env);
 
-    let caps = client.get_caps().unwrap();
+    let caps = client.get_caps();
     assert_eq!(caps.owner, owner);
     assert_eq!(caps.agent, agent);
     assert!(caps.enabled);
@@ -38,12 +37,11 @@ fn happy_path_authorizes_and_records_the_harvest() {
     assert_eq!(client.last_harvest(), None);
 
     // Exactly at the threshold counts (drawdown >= threshold).
-    assert!(client
-        .authorize_harvest(&MAX_UNITS, &MAX_PROCEEDS, &THRESHOLD_BPS)
-        .unwrap());
+    assert!(client.authorize_harvest(&MAX_UNITS, &MAX_PROCEEDS, &THRESHOLD_BPS));
     assert_eq!(client.last_harvest(), Some(0));
     // One harvest event, with the run's numbers in it.
-    assert_eq!(env.events().all().len(), 1);
+    let events: &Events = &env.events();
+    assert_eq!(events.all().len(), 1);
 }
 
 #[test]
@@ -81,16 +79,17 @@ fn over_max_proceeds_is_rejected() {
 fn cooldown_blocks_a_second_harvest_until_it_elapses() {
     let env = Env::default();
     let (client, _, _) = setup(&env);
-    assert!(client.authorize_harvest(&MAX_UNITS, &MAX_PROCEEDS, &THRESHOLD_BPS).unwrap());
+    assert!(client.authorize_harvest(&MAX_UNITS, &MAX_PROCEEDS, &THRESHOLD_BPS));
 
-    env.ledger().set_timestamp(COOLDOWN_SECS - 1);
+    let ledger: &Ledger = &env.ledger();
+    ledger.set_timestamp(COOLDOWN_SECS - 1);
     assert_eq!(
         client.try_authorize_harvest(&MAX_UNITS, &MAX_PROCEEDS, &THRESHOLD_BPS),
         Err(Ok(Error::CooldownActive))
     );
 
-    env.ledger().set_timestamp(COOLDOWN_SECS);
-    assert!(client.authorize_harvest(&MAX_UNITS, &MAX_PROCEEDS, &THRESHOLD_BPS).unwrap());
+    ledger.set_timestamp(COOLDOWN_SECS);
+    assert!(client.authorize_harvest(&MAX_UNITS, &MAX_PROCEEDS, &THRESHOLD_BPS));
     assert_eq!(client.last_harvest(), Some(COOLDOWN_SECS));
 }
 
@@ -110,7 +109,7 @@ fn set_caps_updates_the_limits() {
     let env = Env::default();
     let (client, _, _) = setup(&env);
     client.set_caps(&true, &1000, &2_000_000_000, &1_000_000_000, &60);
-    let caps = client.get_caps().unwrap();
+    let caps = client.get_caps();
     assert_eq!(caps.threshold_bps, 1000);
     assert_eq!(caps.max_units, 2_000_000_000);
     assert_eq!(caps.cooldown_secs, 60);
@@ -161,20 +160,19 @@ fn non_owner_cannot_call_set_caps() {
     let client = ReapCapsClient::new(&env, &contract_id);
     let owner = Address::generate(&env);
     let agent = Address::generate(&env);
-    env.set_auths(&[MockAuth::default()
-        .address(&owner)
-        .function(&symbol!("init"))
-        .args(
-            (
-                owner.clone(),
-                agent.clone(),
-                THRESHOLD_BPS,
-                MAX_UNITS,
-                MAX_PROCEEDS,
-                COOLDOWN_SECS,
-            )
-                .into_val(&env),
-        )]);
+    env.set_auths(&[MockAuth {
+        address: owner.clone(),
+        function: Symbol::new(&env, "init"),
+        args: vec![
+            &env,
+            owner.clone(),
+            agent.clone(),
+            THRESHOLD_BPS,
+            MAX_UNITS,
+            MAX_PROCEEDS,
+            COOLDOWN_SECS,
+        ],
+    }]);
     client.init(&owner, &agent, &THRESHOLD_BPS, &MAX_UNITS, &MAX_PROCEEDS, &COOLDOWN_SECS);
 
     env.set_auths(&[]);
