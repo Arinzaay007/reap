@@ -71,7 +71,7 @@ screen and what the explorer shows are one story, not two.
 git clone https://github.com/Arinzaay007/reap.git
 cd reap
 npm ci
-npm test        # 53 tests, node:test, no extra dependencies
+npm test        # 61 tests, node:test, no extra dependencies
 npm start       # then open http://localhost:3000
 ```
 
@@ -156,6 +156,8 @@ Testnet execution is **off by default**. To use it:
 | `src/env.js` | `.env` loader for the testnet scripts |
 | `scripts/testnet-setup.js` | Friendbot accounts, demo asset, market-maker offers |
 | `scripts/harvest.js` | One real offer-based testnet harvest run |
+| `src/soroban.js` | Optional on-chain caps mirror (Soroban RPC read, `REAP_SOROBAN_CONTRACT_ID`) |
+| `contracts/caps/` | Soroban capped-permission contract (Rust) — see below |
 | `src/try-account.js` | Read-only Horizon testnet lookup + capped Try-an-account simulation |
 | `public/` | Multi-page dark fintech UI: Home, Position, Every run, Try an account, Verify, Set up |
 
@@ -164,14 +166,81 @@ Deploy: `render.yaml` and a `Dockerfile`/`fly.toml` are included
 hosted instance, when one is up, runs in simulated mode only and submits
 no transactions.
 
+## Soroban capped-permission contract
+
+`contracts/caps` is a small Rust Soroban contract that mirrors the owner's
+caps from `src/policy.js` on chain, so the limits can be checked where
+they matter — on the ledger, not just in app code:
+
+- `init(owner, agent, threshold_bps, max_units, max_proceeds, cooldown_secs)`
+  — sets the owner, the agent, and the opening caps. First call only.
+- `set_caps(...)` — owner-only (`require_auth`), same ranges as
+  `POLICY_LIMITS`: threshold 1–50%, cooldown at most 7 days.
+- `authorize_harvest(units, proceeds, drawdown_bps)` — agent-only
+  (`require_auth`). It refuses (with a named error) when the contract is
+  disabled, the drawdown is below threshold, units or proceeds exceed
+  the caps, or the cooldown since the last authorized harvest has not
+  elapsed. On success it stamps the ledger time and emits a `harvest`
+  event with the run's numbers.
+- `get_caps()` / `last_harvest()` — read-only views.
+
+Units and proceeds are stroops (10,000,000 per unit / XLM), percentages
+are basis points (15% = 1500 bps).
+
+### Build and test
+
+```bash
+cd contracts/caps
+cargo test            # unit tests: happy path + every rejection
+cargo build --release --target wasm32-unknown-unknown
+```
+
+### Deploy to testnet
+
+```bash
+stellar network add --global-friendbot testnet \
+  --rpc-url https://soroban-testnet.stellar.org \
+  --network-passphrase "Test SDF Network ; September 2015"
+
+stellar keys generate --network testnet deployer   # testnet key only
+stellar contract deploy \
+  --source deployer --network testnet \
+  --wasm target/wasm32-unknown-unknown/release/reap_caps.wasm
+
+stellar contract invoke --id <CONTRACT_ID> --source deployer --network testnet \
+  -- init --owner <OWNER_G...> --agent <AGENT_G...> \
+  --threshold_bps 1500 --max_units 1000000000 --max_proceeds 500000000 \
+  --cooldown_secs 3600
+```
+
+Then point the server at it (optional — see below) and verify the caps
+landed where you expect:
+
+```bash
+stellar contract invoke --id <CONTRACT_ID> --source deployer --network testnet -- get_caps
+```
+
+### Honest note on what this does and doesn't do
+
+The Node server **still enforces caps off-chain** in `src/policy.js`
+before every harvest — that behaviour is unchanged, and it is what the
+demo actually runs on. The contract is the on-chain mirror and the
+authorization gate: it records the same limits in chain state and refuses
+over-cap authorizations, so a judge can verify the caps independently of
+this codebase. Wiring the server to *read* the contract is optional and
+behind `REAP_SOROBAN_CONTRACT_ID` (`GET /api/soroban`); if the contract
+is unconfigured or unreachable, the server falls back to the off-chain
+caps and says so. Nothing here touches mainnet.
+
 ## Limits, honestly
 
-- **Caps are enforced by this app, not by a contract — yet.** The policy
-  checks in `src/policy.js` run before every harvest, but they are
-  application code, not an on-chain permission. Moving the caps into a
-  Soroban contract so the chain itself refuses an over-cap run is the
-  next step; until that lands and is tested, this README will keep
-  saying so.
+- **Caps are enforced off-chain, mirrored on chain.** The policy checks in
+  `src/policy.js` run before every harvest, and `contracts/caps` stores
+  the same limits on Soroban testnet and refuses over-cap authorizations.
+  The server does not yet gate harvests on the contract's answer — it only
+  reads it back via `GET /api/soroban` when `REAP_SOROBAN_CONTRACT_ID` is
+  set. The chain mirror is the verification layer, not the control layer,
+  until the agent is wired to call `authorize_harvest` first.
 - **Testnet, demo asset.** The recorded run used a demo asset with no
   real market and a simulated trigger price. No mainnet, no real money.
 - **Proof log starts empty.** On a fresh clone or deployment the live log
