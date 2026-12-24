@@ -12,6 +12,7 @@ import { createProofLog, verifyProofLog, stellarExpertTxUrl } from './proof.js';
 import { loadProofLog, saveProofLog } from './store.js';
 import { runAgent } from './agent.js';
 import { RECORDED_RUNS } from './evidence.js';
+import { fetchAccountBalances, simulateTryAccount, DEMO_COST_BASIS } from './try-account.js';
 import {
   createSimulatedExecutor, createTestnetOfferExecutor, getStellarConfig, assertTestnetOnly,
 } from './stellar.js';
@@ -150,6 +151,25 @@ export function createHandler(state = createState()) {
         const entries = state.proofLog.entries();
         return json(res, 200, { count: entries.length, verified: verifyProofLog(entries).ok, entries: entries.map(serialiseRun) });
       }
+      if (url.pathname === '/api/try-account' && req.method === 'POST') {
+        const body = await readBody(req);
+        const address = String(body.address || '').trim();
+        const cost = Number(body.costBasisPerUnit);
+        const costBasisPerUnit = Number.isFinite(cost) && cost > 0 ? cost : DEMO_COST_BASIS;
+        const priceIn = Number(body.currentPrice);
+        await state.feed.refresh?.();
+        const currentPrice = Number.isFinite(priceIn) && priceIn > 0 ? priceIn : state.feed.currentPrice();
+        try {
+          const balances = await fetchAccountBalances(address, { fetchImpl: state.tryAccountFetch || globalThis.fetch });
+          return json(res, 200, simulateTryAccount({
+            address, balances, policy: state.policy, costBasisPerUnit, currentPrice,
+            assetCode: body.assetCode || null,
+            costSource: Number.isFinite(cost) && cost > 0 ? 'visitor-entered' : 'demo basis (0.20) — cost basis is not on-chain',
+          }));
+        } catch (err) {
+          return json(res, err.status || 502, { ok: false, simulated: true, nothingSent: true, error: err.message });
+        }
+      }
       if (url.pathname === '/api/policy' && req.method === 'POST') {
         const result = validatePolicy(await readBody(req));
         if (!result.ok) return json(res, 400, { ok: false, errors: result.errors });
@@ -180,7 +200,8 @@ export function createHandler(state = createState()) {
       if (url.pathname.startsWith('/api/')) return json(res, 404, { ok: false, error: 'Not found.' });
 
       // Static files, with a path-traversal guard.
-      const requested = url.pathname === '/' ? '/index.html' : url.pathname;
+      const PAGE_ROUTES = ['/', '/position', '/runs', '/try', '/verify', '/setup'];
+      const requested = PAGE_ROUTES.includes(url.pathname) ? '/index.html' : url.pathname;
       const filePath = normalize(join(PUBLIC_DIR, requested));
       if (!filePath.startsWith(PUBLIC_DIR) || !existsSync(filePath)) {
         return json(res, 404, { ok: false, error: 'Not found.' });
